@@ -1,0 +1,2457 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Неоновый змей</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#05061a;overscroll-behavior:none;touch-action:none;
+user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
+font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+body{display:flex;align-items:center;justify-content:center}
+#wrap{position:relative;overflow:hidden}
+canvas{display:block}
+#cv{width:100%;height:100%}
+#ui{position:absolute;top:0;left:0;right:0;bottom:0;z-index:2;display:flex;padding:16px;box-sizing:border-box;color:#fff;text-align:center;
+background:rgba(3,5,25,.78);overflow-y:auto;touch-action:pan-y}
+#in{margin:auto;display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;width:100%;max-width:640px}
+.card{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px;background:#1b2566;color:#fff;
+font-size:2.8vmin;font-size:clamp(11px,2.8vmin,14px);border-radius:12px;font-weight:600;position:relative}
+.card canvas{width:100%;height:11vmin;height:clamp(46px,11vmin,64px)}
+.card.on{outline:3px solid #5cffd0}
+.card.lock canvas{opacity:.7}
+.card small{font-weight:500;opacity:.9;font-size:.9em;line-height:1.25}
+.rar{font-size:.72em;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+.r0{box-shadow:inset 0 0 0 2px #56618f}.r1{box-shadow:inset 0 0 0 2px #3fa9ff}
+.r2{box-shadow:inset 0 0 0 2px #b46cff}.r3{box-shadow:inset 0 0 0 2px #ffae2b,0 0 14px rgba(255,174,43,.45)}
+input[type=range]{width:80%;max-width:320px;accent-color:#5cffd0;height:28px}
+#toast{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);z-index:5;max-width:80%;box-sizing:border-box;padding:10px 16px;border-radius:14px;
+background:rgba(255,210,63,.96);color:#2a2000;font-weight:700;font-size:3.4vmin;font-size:clamp(13px,3.4vmin,18px);text-align:center;
+opacity:0;transition:opacity .3s;pointer-events:none}
+#ui.hide{display:none}
+h1{margin:0;font-size:8vmin;font-size:clamp(28px,8vmin,56px);color:#5cffd0;text-shadow:0 0 18px #19e0a8}
+h2{margin:6px 0 0;font-size:4.6vmin;font-size:clamp(17px,4.6vmin,26px);color:#5cffd0}
+p{margin:0;max-width:34em;font-size:3.4vmin;font-size:clamp(13px,3.4vmin,19px);line-height:1.35}
+p.how{font-size:3vmin;font-size:clamp(12px,3vmin,16px);opacity:.9}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+button{font:inherit;font-size:4.2vmin;font-size:clamp(15px,4.2vmin,22px);font-weight:700;padding:.55em 1.1em;border:0;border-radius:14px;
+background:#5cffd0;color:#06231b;cursor:pointer}
+button.alt{background:#2e3a86;color:#fff;font-weight:600}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.tabs button{font-size:3.3vmin;font-size:clamp(12px,3.3vmin,16px);padding:.45em .85em}
+.prof{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;font-weight:700;font-size:3.6vmin;font-size:clamp(14px,3.6vmin,20px)}
+.bar{width:60vw;max-width:260px;height:10px;border-radius:99px;background:#1b2566;overflow:hidden;box-shadow:inset 0 0 0 1px #3a4aa0}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#5cffd0,#3fa9ff)}
+.list{display:flex;flex-direction:column;gap:8px;width:100%;max-width:580px}
+.it{display:flex;align-items:center;gap:10px;background:#1b2566;border-radius:12px;padding:8px 10px;text-align:left}
+.it .tx{flex:1;display:flex;flex-direction:column;gap:4px;font-size:3.2vmin;font-size:clamp(12px,3.2vmin,16px)}
+.it .tx .bar{width:100%}
+.it button{font-size:3.2vmin;font-size:clamp(12px,3.2vmin,15px);padding:.45em .8em;white-space:nowrap}
+.it.done{opacity:.6}
+.pips{letter-spacing:2px;color:#5cffd0}
+.mapg{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px;width:100%;max-width:620px}
+.mapg button{font-size:3.2vmin;font-size:clamp(12px,3.2vmin,15px);padding:.5em .4em;display:flex;flex-direction:column;align-items:center;gap:2px}
+.mapg small{font-weight:500;opacity:.85;font-size:.85em}
+.red{color:#ff9b9b}
+#pvMain{width:80vw;max-width:300px;height:18vmin;height:clamp(70px,18vmin,100px)}
+input[type=text]{font:inherit;font-size:20px;font-weight:700;padding:.45em .6em;border-radius:12px;border:0;width:6.5em;text-transform:uppercase;
+text-align:center;letter-spacing:.2em;user-select:text;-webkit-user-select:text;touch-action:manipulation;background:#e9edff;color:#101030}
+#jp{position:absolute;top:0;left:0;right:0;bottom:0;z-index:6;touch-action:none;background:rgba(3,5,25,.35);display:none}
+#jp.on{display:block}
+#jp .jpbar{position:absolute;top:max(10px,env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:min(92%,460px);display:flex;flex-direction:column;align-items:center;gap:8px;
+padding:10px 12px;border-radius:16px;background:rgba(10,14,46,.88);color:#fff;text-align:center;font-weight:600;font-size:clamp(13px,3.6vmin,17px)}
+#jp .jpbar .row button{font-size:clamp(14px,3.8vmin,18px);padding:.4em .9em}
+#jp .jpk{position:absolute;border-radius:50%;border:3px dashed #5cffd0;background:rgba(255,255,255,.12);box-sizing:border-box;touch-action:none}
+#jp .jpk i{position:absolute;left:50%;top:50%;width:42%;height:42%;transform:translate(-50%,-50%);border-radius:50%;background:rgba(92,255,208,.8)}
+#jp .jpb{position:absolute;border-radius:50%;background:rgba(92,255,208,.35);color:#fff;display:flex;align-items:center;justify-content:center;border:3px dashed #5cffd0;box-sizing:border-box;touch-action:none}
+#jp .sel{box-shadow:0 0 0 4px rgba(255,210,63,.9),0 0 18px rgba(255,210,63,.6)}
+.picks{display:grid;grid-template-columns:1fr;gap:10px;width:100%;max-width:640px}
+@media (min-width:600px){.picks{grid-template-columns:repeat(3,1fr)}}
+.pick b{font-size:1em}
+.pick{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 12px;background:#1b2566;color:#fff;border-radius:16px;font-size:clamp(15px,4vmin,20px)}
+.pick .ico{font-size:2em;line-height:1}
+.pick small{font-weight:500;opacity:.9;font-size:.72em;line-height:1.3}
+#hud{position:absolute;top:8px;right:8px;z-index:3;display:flex;gap:8px}
+#hud button{padding:.3em .6em;font-size:20px;background:rgba(255,255,255,.2);color:#fff}
+#bst{position:absolute;right:14px;bottom:14px;z-index:3;width:76px;height:76px;border-radius:50%;font-size:32px;padding:0;
+background:rgba(92,255,208,.35);color:#fff;visibility:hidden}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="cv"></canvas>
+  <div id="hud"><button id="pz">⏸</button><button id="mt">🔊</button></div>
+  <button id="bst">⚡</button>
+  <div id="ui" class="hide"></div>
+  <div id="jp"><div class="jpbar"><span id="jpt"></span><div class="row"><button data-j="s-" class="alt">−</button><button data-j="s+" class="alt">+</button><button data-j="reset" class="alt">↺</button><button data-j="ok">OK</button></div></div><div class="jpk"><i></i></div><div class="jpb">⚡</div></div>
+  <div id="toast"></div>
+</div>
+
+<!-- Yandex Games SDK -->
+<script src="/sdk.js"></script>
+<script>
+const T = {
+  ru: {title:'Неоновый змей', play:'Играть', again:'Играть снова', resume:'Продолжить', paused:'Пауза',
+    how:'Веди змея мышью или пальцем, собирай шарики и расти. Врежешься в чужого змея, препятствие или край арены — проиграешь. Ускорение: зажми мышь, Пробел или ⚡ (змей худеет). Жёлто-чёрное кольцо с отсчётом — там через 5 секунд появится бот, отойди!',
+    len:'Длина', best:'Рекорд', rank:'Место', kills:'Побеждено ботов', over:'Змей разбился', diff:'Сложность ботов', back:'Назад',
+    coins:'Кристаллы', bots:'Количество ботов', map:'Карта', need:'Не хватает 💎', needL:'Нужен уровень', d:['Лёгкая','Средняя','Сложная'],
+    rvF:n=>`🎬 Посмотреть рекламу: +${n} 💎`, x3F:n=>`🎬 Посмотреть рекламу: утроить награду (+${n} 💎)`, revF:n=>`🎬 Посмотреть рекламу: продолжить с длиной ${n}`, adF:(a,b)=>`Смотреть рекламу: ${a}/${b}`, adLeft:n=>`Осталось просмотров: ${n}`, excl:'🎬 Только за рекламу', revived:'Ты снова в игре! 2 секунды неуязвимости', lvl:'Ур.', shop:'Магазин', quests:'Задания', achs:'Достижения',
+    tabs:['Скины','Шапки','Лицо','Шлейфы','Улучшения','Бонусы'], on:'✓ Надето', equip:'Надеть', off:'Снять', ad:'🎬 Открыть за просмотр рекламы',
+    rar:['Обычный','Редкий','Эпический','Легендарный'], lvlUp:'Новый уровень', qDone:'Задание выполнено', replace:'Заменить · 💎 20',
+    x2:'🎬 Посмотреть рекламу: удвоить кристаллы', xp:'Опыт', max:'МАКС', boostT:'Старт', boostOn:'Бонус к следующей игре: +', ach:'Достижение', got:'получено',
+    bought:'Куплено', top:'Топ', you:'Ты', reward:'Награда', free:'Бесплатно', loadout:'Твой змей', len2:'длины',
+    online:'Онлайн', onConn:'Подключение к серверу…', onFail:'Сервер недоступен. Попробуйте позже', onPlayers:'Игроков онлайн', youAre:'Ты', oquick:'Быстрая игра', ocreate:'Создать комнату для друзей', ocodeP:'КОД', ojoin:'Войти по коду', lanHint:'Друзья в той же Wi-Fi открывают в браузере', onFair:'В онлайне улучшения и стартовые бонусы не действуют — у всех равные условия. Кристаллы и опыт начисляются как обычно.', room:'Комната', onLost:'Связь с сервером потеряна', leaveOn:'🚪 Выйти из онлайна', onErr:{noroom:'Комната с таким кодом не найдена', full:'Комната заполнена'}, obots:'Ботов в новой комнате', rbots:'Ботов в комнате', botsAuto:'В быстрой игре боты добавляются сами и уходят, когда собирается много игроков', allMaps:'В онлайне доступны все карты', toMenu:'В главное меню', keepRw:'Кристаллы и опыт за этот забег сохранятся', settings:'Настройки', ctrl:'Управление', ctrlTouch:'👆 Касание', ctrlJoy:'🕹 Джойстик', ctrlTouchD:'Змей ползёт в сторону пальца: касайся экрана там, куда нужно повернуть.', ctrlJoyD:'Коснись экрана в любом месте и веди палец — там появится джойстик. Ускорение — кнопкой ⚡.', joyMode:'Положение джойстика', joyFloat:'🧲 Плавающий', joyFixed:'📌 Закреплённый', joyFixedD:'Джойстик всегда на одном месте: управляй, касаясь его. Остальная часть экрана не мешает.', joySetup:'✋ Настроить положение и размер', bstSec:'Кнопка ускорения ⚡', bstSetup:'✋ Настроить положение и размер', placeHint:'Перетащи элементы туда, где удобно. Коснись элемента и меняй его размер кнопками «−» и «+».', pickTitle:'Выбери управление', pTouch:'Касание', pFloat:'Плавающий джойстик', pFixed:'Закреплённый джойстик', pickNote:'Выбор сохранится. Изменить управление можно в любой момент: ⚙️ Настройки → Управление.', pickToast:'Управление сохранено. Изменить можно в ⚙️ Настройках', joyPlace:'Перетащи джойстик туда, где удобно. Кнопки «−» и «+» меняют размер.', snd:'Звук', on1:'Вкл', off1:'Выкл', gfxD:'«Низкая» отключает часть эффектов и помогает на слабых устройствах.', gfx:'Графика', gfxHi:'высокая', gfxLo:'низкая', gfxAuto:'Графика переключена на «низкую» для плавной игры', upTitle:'Постоянные улучшения', bonusTitle:'Разовые бонусы', tapOff:'нажми, чтобы снять', sz:['S','M','L','XL'], round:'круг'},
+  en: {title:'Neon Serpent', play:'Play', again:'Play again', resume:'Resume', paused:'Paused',
+    how:'Steer with the mouse or your finger, eat orbs and grow. Hit another snake, an obstacle or the arena edge and you lose. Boost: hold the mouse, Space or ⚡ (you lose length). A yellow-black ring with a countdown means a bot will appear there in 5 seconds — move away!',
+    len:'Length', best:'Best', rank:'Rank', kills:'Bots defeated', over:'Your snake crashed', diff:'Bot difficulty', back:'Back',
+    coins:'Crystals', bots:'Number of bots', map:'Map', need:'Not enough 💎', needL:'Requires level', d:['Easy','Medium','Hard'],
+    rvF:n=>`🎬 Watch an ad: +${n} 💎`, x3F:n=>`🎬 Watch an ad: triple the reward (+${n} 💎)`, revF:n=>`🎬 Watch an ad: continue with length ${n}`, adF:(a,b)=>`Watch ads: ${a}/${b}`, adLeft:n=>`Ads left: ${n}`, excl:'🎬 Ads only', revived:'You are back! 2 seconds of protection', lvl:'Lv.', shop:'Shop', quests:'Quests', achs:'Achievements',
+    tabs:['Skins','Hats','Face','Trails','Upgrades','Boosts'], on:'✓ Equipped', equip:'Equip', off:'Remove', ad:'🎬 Unlock by watching an ad',
+    rar:['Common','Rare','Epic','Legendary'], lvlUp:'Level up', qDone:'Quest complete', replace:'Replace · 💎 20',
+    x2:'🎬 Watch an ad: double the crystals', xp:'XP', max:'MAX', boostT:'Start', boostOn:'Bonus for the next game: +', ach:'Achievement', got:'unlocked',
+    bought:'Purchased', top:'Top', you:'You', reward:'Reward', free:'Free', loadout:'Your snake', len2:'length',
+    online:'Online', onConn:'Connecting to the server…', onFail:'Server unavailable. Try again later', onPlayers:'Players online', youAre:'You', oquick:'Quick match', ocreate:'Create a room for friends', ocodeP:'CODE', ojoin:'Join by code', lanHint:'Friends on the same Wi-Fi open in a browser', onFair:'Online, upgrades and start boosts are off — everyone plays on equal terms. Crystals and XP are awarded as usual.', room:'Room', onLost:'Lost connection to the server', leaveOn:'🚪 Leave online', onErr:{noroom:'No room with this code', full:'The room is full'}, obots:'Bots in a new room', rbots:'Bots in this room', botsAuto:'In quick matches bots join automatically and leave when many players gather', allMaps:'All maps are available online', toMenu:'Main menu', keepRw:'Crystals and XP from this run will be kept', settings:'Settings', ctrl:'Controls', ctrlTouch:'👆 Touch', ctrlJoy:'🕹 Joystick', ctrlTouchD:'The snake crawls toward your finger: touch the screen where you want to turn.', ctrlJoyD:'Touch anywhere and slide your finger — a joystick appears there. Boost with the ⚡ button.', joyMode:'Joystick position', joyFloat:'🧲 Floating', joyFixed:'📌 Fixed', joyFixedD:'The joystick stays in one place: steer by touching it. The rest of the screen is ignored.', joySetup:'✋ Adjust position and size', bstSec:'Boost button ⚡', bstSetup:'✋ Adjust position and size', placeHint:'Drag the controls where it is comfortable. Tap a control and use “−” and “+” to change its size.', pickTitle:'Choose your controls', pTouch:'Touch', pFloat:'Floating joystick', pFixed:'Fixed joystick', pickNote:'Your choice is saved. You can change the controls any time: ⚙️ Settings → Controls.', pickToast:'Controls saved. You can change them in ⚙️ Settings', joyPlace:'Drag the joystick where it is comfortable. Use “−” and “+” to change its size.', snd:'Sound', on1:'On', off1:'Off', gfxD:'“Low” turns off some effects and helps on slower devices.', gfx:'Graphics', gfxHi:'high', gfxLo:'low', gfxAuto:'Graphics switched to low for smoother play', upTitle:'Permanent upgrades', bonusTitle:'One-time boosts', tapOff:'tap to remove', sz:['S','M','L','XL'], round:'round'}
+};
+let t = T.ru, ysdk = null;
+const LI = () => t === T.ru ? 0 : 1;
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const wrap = document.getElementById('wrap'), ui = document.getElementById('ui');
+const pz = document.getElementById('pz'), mt = document.getElementById('mt'), bst = document.getElementById('bst');
+let W = 300, H = 300, dpr = 1;
+let state = 'menu', screen = () => {}, reasons = new Set(), lastRun = false;
+let best = 0, diff = 1, ac = null, muted = false, tNow = 0;
+let aim = 0, boostHeld = false, lastEat = 0, GFX = 1, perfT = 0, perfN = 0;
+const rnd = a => Math.random() * a;
+const angd = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+const sq = (x, y) => x * x + y * y;
+
+/* ---------- сохранение ---------- */
+function load(k) { try { return +localStorage.getItem(k) || 0; } catch (e) { return 0; } }
+function save(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+/* ---------- звук ---------- */
+function beep(f, d, type) {
+  if (muted || !ac) return;
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type || 'sine'; o.frequency.value = f; g.gain.value = .12;
+  g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + d);
+  o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + d);
+}
+
+/* ---------- пауза: фокус, реклама, SDK, пользователь ---------- */
+function sync() {
+  const run = state === 'play' && reasons.size === 0;
+  if (run !== lastRun) {
+    lastRun = run;
+    try { run ? ysdk.features.GameplayAPI.start() : ysdk.features.GameplayAPI.stop(); } catch (e) {}
+  }
+  if (ac) { try { reasons.size ? ac.suspend() : ac.resume(); } catch (e) {} }
+  if (reasons.size) { boostHeld = false; if (typeof joyEnd === 'function') joyEnd(); }
+  pz.style.visibility = state === 'play' ? 'visible' : 'hidden';
+  bst.style.visibility = state === 'play' && !reasons.has('user') ? 'visible' : 'hidden';
+}
+function setR(k, on) { on ? reasons.add(k) : reasons.delete(k); sync(); if (typeof netAfkSync === 'function') netAfkSync(); }
+document.addEventListener('visibilitychange', () => { setR('focus', document.hidden); if (document.hidden && typeof D !== 'undefined') saveD(true); });
+window.addEventListener('blur', () => setR('focus', true));
+window.addEventListener('focus', () => setR('focus', document.hidden));
+
+/* ---------- реклама ---------- */
+const adCoins = () => Math.min(300, 40 + D.lvl * 8);
+function interstitial(cb) {
+  if (!ysdk) return cb();
+  let done = false;
+  const fin = () => { if (!done) { done = true; setR('ad', false); cb(); } };
+  ysdk.adv.showFullscreenAdv({ callbacks: { onOpen: () => setR('ad', true), onClose: fin, onError: fin } });
+}
+/* onR — награда (только после onRewarded); onDone(получена ли награда) — после закрытия рекламы */
+function rewarded(onR, onDone) {
+  let got = false;
+  const fn0 = onR || (() => { D.coins += adCoins(); saveD(true); });
+  const fn = () => { got = true; fn0(); };
+  const after = () => onDone ? onDone(got) : screen();
+  if (!ysdk) { fn(); return after(); }
+  let closed = false;
+  const fin = () => { if (closed) return; closed = true; setR('ad', false); after(); };
+  ysdk.adv.showRewardedVideo({ callbacks: {
+    onOpen: () => setR('ad', true), onRewarded: fn, onClose: fin, onError: fin } });
+}
+
+/* ---------- цвета ---------- */
+const hex2rgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const rgbS = c => `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
+const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+function rgb2hue(c) {
+  const r = c[0] / 255, g = c[1] / 255, b = c[2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  if (!d) return 200;
+  let h = mx === r ? (g - b) / d % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return Math.round((h * 60 + 360) % 360);
+}
+function interp(st, u, cyc) {
+  if (st.length === 1) return st[0];
+  if (cyc) { const x = u * st.length, i = Math.floor(x) % st.length; return mix(st[i], st[(i + 1) % st.length], x - Math.floor(x)); }
+  const x = Math.min(.9999, Math.max(0, u)) * (st.length - 1), i = Math.floor(x);
+  return mix(st[i], st[i + 1], x - i);
+}
+/* Скин = функция цвета вдоль тела. Цвета заранее раскладываются в таблицу из 64 оттенков,
+   поэтому переходы плавные, а отрисовка не создаёт строк на каждый кадр.
+   mode: solid — один цвет, grad — от головы к хвосту, band — повторяющиеся плавные полосы, flow — бегущие полосы */
+function compileSkin(sk) {
+  const st = sk.cols.map(hex2rgb), cyc = sk.mode === 'band' || sk.mode === 'flow', N = 64;
+  const body = [], dark = [], lite = [], spec = [];
+  for (let k = 0; k < N; k++) {
+    const c = interp(st, cyc ? k / N : k / (N - 1), cyc), l = mix(c, [255, 255, 255], .26);
+    body.push(rgbS(c)); dark.push(rgbS(mix(c, [0, 0, 0], .6))); lite.push(rgbS(l)); spec.push(rgbS(mix(l, [255, 255, 255], .32)));
+  }
+  sk.lut = {body, dark, lite, spec}; sk.hue = rgb2hue(st[0]); sk.c0 = sk.cols[0];
+}
+function skIdx(sk, i, n) {
+  switch (sk.mode) {
+    case 'grad': return Math.round(i / Math.max(1, n - 1) * 63);
+    case 'band': return ((i / sk.per) % 1 * 64) | 0;
+    case 'flow': { const u = ((i - tNow * sk.spd) / sk.per) % 1; return (((u + 1) % 1) * 64) | 0; }
+    default: return 0;
+  }
+}
+
+/* ---------- предметы: скины, шапки, лицо, шлейфы ---------- */
+const RC = ['#aab4d8', '#5cb8ff', '#c48bff', '#ffbe4a'];
+const SK = (id, n, mode, cols, o) => Object.assign({id, cat: 'skin', n, mode, cols, per: 12, spd: 6, rar: 0}, o);
+const RB = ['#ff4040', '#ffb52e', '#f5ff3d', '#3dff7a', '#3dd8ff', '#7a5cff', '#ff4fd8'];
+const ITEMS = [
+  SK('neon', ['Неон', 'Neon'], 'solid', ['#2ff0c8'], {free: 1}),
+  SK('mint', ['Мята', 'Mint'], 'grad', ['#c9ffe9', '#3ddc97'], {price: 150, lvl: 1}),
+  SK('lava', ['Лава', 'Lava'], 'grad', ['#ffe066', '#ff5a1f', '#a3121b'], {rar: 1}),
+  SK('violet', ['Фиалка', 'Violet'], 'grad', ['#e2b8ff', '#8a3cff', '#4a1491'], {rar: 1}),
+  SK('gold', ['Золото', 'Gold'], 'flow', ['#fff2a8', '#ffc531', '#c97d0a', '#ffc531'], {per: 18, spd: 5, rar: 2}),
+  SK('ice', ['Лёд', 'Ice'], 'grad', ['#ffffff', '#9fe9ff', '#3a8dde'], {rar: 1}),
+  SK('rainbow', ['Радуга', 'Rainbow'], 'flow', RB, {per: 34, spd: 9, rar: 2}),
+  SK('pink', ['Розовый', 'Pink'], 'grad', ['#ffd6ee', '#ff5fb4'], {ads: 1}),
+  SK('toxic', ['Токсик', 'Toxic'], 'band', ['#d4ff3d', '#2fcf4a'], {per: 10, ads: 2}),
+  SK('sunset', ['Закат', 'Sunset'], 'grad', ['#ffd25e', '#ff7a3d', '#e8327a', '#6a2ca8'], {ads: 2, rar: 1}),
+  SK('lime', ['Лайм', 'Lime'], 'band', ['#efff7a', '#7dff3d'], {per: 6, ads: 1}),
+  SK('candyfloss', ['Сахарная вата', 'Cotton candy'], 'grad', ['#ffc8f0', '#d8c0ff', '#a8e8ff'], {ads: 2}),
+  SK('aqua', ['Аквамарин', 'Aquamarine'], 'flow', ['#9ffcff', '#1fd1c1', '#2a7bff', '#1fd1c1'], {per: 24, spd: 6, glow: '#3ff0ff', ads: 3, rar: 1}),
+  SK('frost', ['Иней', 'Hoarfrost'], 'grad', ['#ffffff', '#c8f4ff', '#6fb8ff'], {dots: '#ffffff', dper: 3, ads: 3, rar: 1}),
+  SK('sunrise', ['Рассвет', 'Sunrise'], 'flow', ['#ff9a8b', '#ff6a88', '#ff99ac', '#fcd16b'], {per: 26, spd: 7, glow: '#ff8aa0', ads: 4, rar: 2}),
+  SK('nebula', ['Туманность', 'Nebula'], 'flow', ['#3a1080', '#8a2be2', '#ff4fd8', '#ffb86b', '#8a2be2'], {per: 30, spd: 6, glow: '#c05cff', ads: 5, rar: 2}),
+  SK('magma', ['Магма', 'Magma'], 'flow', ['#4a0a00', '#ff3b00', '#ffcf3b', '#ff3b00'], {per: 18, spd: 9, glow: '#ff5a00', ads: 6, rar: 2}),
+  SK('hologram', ['Голограмма', 'Hologram'], 'flow', ['#a0fff0', '#d0a0ff', '#ffa0d8', '#a0d0ff', '#fff6a0'], {per: 16, spd: 16, glow: '#c0f0ff', ads: 8, rar: 3}),
+  SK('ember', ['Уголёк', 'Ember'], 'flow', ['#ffb03d', '#ff3d1f', '#ffd04a'], {per: 16, spd: 8, price: 250, lvl: 2}),
+  SK('ocean', ['Океан', 'Ocean'], 'grad', ['#8ff8ff', '#1e9bd7', '#0b3d91'], {price: 300, lvl: 3}),
+  SK('cherry', ['Леденец', 'Candy'], 'band', ['#ff3355', '#ffe5ea'], {per: 9, price: 350, lvl: 3}),
+  SK('forest', ['Лес', 'Forest'], 'grad', ['#d6ff6a', '#3fa34d', '#1d5e3a'], {price: 350, lvl: 4}),
+  SK('bee', ['Пчела', 'Bee'], 'band', ['#ffd21f', '#ffd21f', '#262018'], {per: 9, price: 450, lvl: 4}),
+  SK('tiger', ['Тигр', 'Tiger'], 'band', ['#ff9a2a', '#ff8c1a', '#2a1406'], {per: 8, price: 550, lvl: 5}),
+  SK('galaxy', ['Галактика', 'Galaxy'], 'flow', ['#3a2a9b', '#7a3cff', '#ff5fd1', '#3ad1ff'], {per: 30, spd: 5, glow: '#9a6bff', rar: 1, price: 650, lvl: 5}),
+  SK('coral', ['Коралл', 'Coral'], 'grad', ['#ffc4b8', '#ff6f61', '#d6336c'], {price: 500, lvl: 6}),
+  SK('zebra', ['Зебра', 'Zebra'], 'band', ['#f5f5f5', '#f5f5f5', '#1b1b1b'], {per: 7, price: 650, lvl: 6, rar: 1}),
+  SK('ladybug', ['Божья коровка', 'Ladybug'], 'solid', ['#e8262f'], {dots: '#141414', dper: 5, price: 750, lvl: 7, rar: 1}),
+  SK('melon', ['Арбуз', 'Melon'], 'grad', ['#ff4f6d', '#ff5f78', '#ffb3c0', '#5ad35a', '#2e8b3a'], {dots: '#2a1a1a', dper: 6, price: 850, lvl: 8, rar: 1}),
+  SK('leopard', ['Леопард', 'Leopard'], 'grad', ['#ffd27a', '#e8a33a'], {dots: '#4a2a0a', dper: 4, price: 1000, lvl: 9, rar: 1}),
+  SK('mermaid', ['Русалка', 'Mermaid'], 'flow', ['#38f9d7', '#43e97b', '#4aa8ff', '#a06bff'], {per: 26, spd: 4, price: 1200, lvl: 10, rar: 2}),
+  SK('vapor', ['Вейпорвейв', 'Vaporwave'], 'flow', ['#ff71ce', '#01cdfe', '#05ffa1', '#b967ff'], {per: 30, spd: 7, glow: '#ff71ce', price: 1500, lvl: 12, rar: 2}),
+  SK('dragon', ['Дракон', 'Dragon'], 'grad', ['#ffef7a', '#ff7b00', '#d10000', '#4a0000'], {glow: '#ff5a00', price: 1800, lvl: 13, rar: 2}),
+  SK('shadow', ['Тень', 'Shadow'], 'grad', ['#8f86c9', '#3a3466', '#15132a'], {glow: '#8a5cff', price: 2300, lvl: 16, rar: 2}),
+  SK('phoenix', ['Феникс', 'Phoenix'], 'flow', ['#fff3a0', '#ffb300', '#ff4d00', '#ff0055', '#ffb300'], {per: 22, spd: 10, glow: '#ff8a00', price: 3500, lvl: 20, rar: 3}),
+  SK('cosmos', ['Звёздная пыль', 'Stardust'], 'flow', ['#1a0f5c', '#3d1fa8', '#00e5ff', '#e8f6ff', '#3d1fa8'], {per: 34, spd: 6, glow: '#5ad1ff', dots: '#ffffff', dper: 3, price: 4500, lvl: 25, rar: 3}),
+  SK('champion', ['Чемпион', 'Champion'], 'flow', ['#fff6c8', '#ffcc33', '#b8860b', '#ffcc33'], {per: 14, spd: 12, glow: '#ffd23f', rar: 3}),
+  SK('aurora', ['Аврора', 'Aurora'], 'flow', ['#00ffa3', '#00b3ff', '#8a2bff', '#00ffa3'], {per: 40, spd: 5, glow: '#00ffc8', rar: 3}),
+  SK('prism', ['Призма', 'Prism'], 'flow', ['#ffb3b3', '#ffe0a3', '#fffaa3', '#b3ffc9', '#a3e8ff', '#c9b3ff'], {per: 20, spd: 14, glow: '#ffffff', rar: 3}),
+
+  {id: 'cap',     cat: 'hat', n: ['Кепка', 'Cap'], rar: 0, price: 250, lvl: 2},
+  {id: 'flower',  cat: 'hat', n: ['Цветок', 'Flower'], rar: 0, price: 300, lvl: 3},
+  {id: 'party',   cat: 'hat', n: ['Колпак', 'Party hat'], rar: 1},
+  {id: 'bunny',   cat: 'hat', n: ['Ушки', 'Bunny ears'], rar: 1, price: 500, lvl: 5},
+  {id: 'antenna', cat: 'hat', n: ['Антенны', 'Antennae'], rar: 1, price: 600, lvl: 6},
+  {id: 'santa',   cat: 'hat', n: ['Зимняя шапка', 'Winter hat'], rar: 1, price: 750, lvl: 7},
+  {id: 'tophat',  cat: 'hat', n: ['Цилиндр', 'Top hat'], rar: 2, price: 1200, lvl: 10},
+  {id: 'horns',   cat: 'hat', n: ['Рожки монстрика', 'Monster horns'], rar: 2},
+  {id: 'wizard',  cat: 'hat', n: ['Колпак звездочёта', 'Stargazer hat'], rar: 2},
+  {id: 'halo',    cat: 'hat', n: ['Орбита', 'Orbit'], rar: 2},
+  {id: 'viking',  cat: 'hat', n: ['Шлем викинга', 'Viking helmet'], rar: 3},
+  {id: 'crown',   cat: 'hat', n: ['Корона', 'Crown'], rar: 3, price: 4000, lvl: 22},
+  {id: 'leaf',    cat: 'hat', n: ['Листик', 'Leaf'], rar: 0, ads: 1},
+  {id: 'chef',    cat: 'hat', n: ['Колпак повара', 'Chef hat'], rar: 1, ads: 2},
+  {id: 'headph',  cat: 'hat', n: ['Наушники', 'Headphones'], rar: 1, ads: 3},
+  {id: 'propeller', cat: 'hat', n: ['Пропеллер', 'Propeller cap'], rar: 2, ads: 5},
+
+  {id: 'blush',   cat: 'face', n: ['Румянец', 'Blush'], rar: 0, price: 200, lvl: 2},
+  {id: 'shades',  cat: 'face', n: ['Тёмные очки', 'Shades'], rar: 0, price: 300, lvl: 3},
+  {id: 'glasses', cat: 'face', n: ['Очки', 'Glasses'], rar: 0},
+  {id: 'mustache',cat: 'face', n: ['Усы', 'Mustache'], rar: 1, price: 450, lvl: 4},
+  {id: 'patch',   cat: 'face', n: ['Пиратская повязка', 'Eye patch'], rar: 1},
+  {id: 'hearts',  cat: 'face', n: ['Очки-сердечки', 'Heart glasses'], rar: 1, price: 800, lvl: 8},
+  {id: 'monocle', cat: 'face', n: ['Монокль', 'Monocle'], rar: 2},
+  {id: 'visor',   cat: 'face', n: ['Кибервизор', 'Cyber visor'], rar: 2},
+  {id: 'freckles',cat: 'face', n: ['Веснушки', 'Freckles'], rar: 0, ads: 1},
+  {id: 'mask',    cat: 'face', n: ['Маска героя', 'Hero mask'], rar: 1, ads: 3},
+  {id: 'starglass', cat: 'face', n: ['Очки-звёзды', 'Star glasses'], rar: 2, ads: 4},
+
+  {id: 'sparkle', cat: 'trail', n: ['Искры', 'Sparkles'], rar: 1, price: 600, lvl: 5},
+  {id: 'bubbles', cat: 'trail', n: ['Пузыри', 'Bubbles'], rar: 1},
+  {id: 'snow',    cat: 'trail', n: ['Снежинки', 'Snow'], rar: 1, price: 900, lvl: 8},
+  {id: 'fire',    cat: 'trail', n: ['Огонь', 'Fire'], rar: 2},
+  {id: 'love',    cat: 'trail', n: ['Сердечки', 'Hearts'], rar: 2, price: 1300, lvl: 11},
+  {id: 'stars',   cat: 'trail', n: ['Звёзды', 'Stars'], rar: 2},
+  {id: 'comet',   cat: 'trail', n: ['Комета', 'Comet'], rar: 3, price: 3000, lvl: 18},
+  {id: 'notes',   cat: 'trail', n: ['Ноты', 'Notes'], rar: 1, ads: 2},
+  {id: 'confetti',cat: 'trail', n: ['Конфетти', 'Confetti'], rar: 2, ads: 4},
+  {id: 'rbtrail', cat: 'trail', n: ['Радужный след', 'Rainbow trail'], rar: 3, ads: 8}
+];
+const PRICE_K = 1.6; // общий множитель цен
+for (const it of ITEMS) if (it.price) it.price = Math.round(it.price * PRICE_K / 50) * 50;
+const IT = {}; for (const it of ITEMS) { IT[it.id] = it; if (it.cat === 'skin') compileSkin(it); }
+const SKINS = ITEMS.filter(i => i.cat === 'skin');
+const CATS = ['skin', 'hat', 'face', 'trail'];
+
+/* ---------- достижения ---------- */
+const ACH = [
+  {id: 'len30',  goal: 30,    item: 'lava',     gems: 20,  ru: 'Достигни длины 30', en: 'Reach length 30', v: () => best},
+  {id: 'kill5',  goal: 5,     item: 'violet',   gems: 30,  ru: 'Победи 5 ботов', en: 'Defeat 5 bots', v: () => D.st.kills},
+  {id: 'games10',goal: 10,    item: 'glasses',  gems: 40,  ru: 'Сыграй 10 игр', en: 'Play 10 games', v: () => D.st.games},
+  {id: 'len100', goal: 100,   item: 'gold',     gems: 50,  ru: 'Достигни длины 100', en: 'Reach length 100', v: () => best},
+  {id: 'time180',goal: 180,   item: 'ice',      gems: 50,  ru: 'Продержись 180 секунд', en: 'Survive 180 seconds', v: () => D.st.time},
+  {id: 'hard50', goal: 50,    item: 'rainbow',  gems: 60,  ru: 'Длина 50 на сложной', en: 'Length 50 on Hard', v: () => D.st.hard},
+  {id: 'food2k', goal: 2000,  item: 'bubbles',  gems: 60,  ru: 'Съешь 2000 шариков', en: 'Eat 2000 orbs', v: () => D.st.food},
+  {id: 'mkg5',   goal: 5,     item: 'fire',     gems: 80,  ru: 'Победи 5 ботов за одну игру', en: 'Defeat 5 bots in one game', v: () => D.st.mkg},
+  {id: 'kill25', goal: 25,    item: 'patch',    gems: 80,  ru: 'Победи 25 ботов', en: 'Defeat 25 bots', v: () => D.st.kills},
+  {id: 'len250', goal: 250,   item: 'halo',     gems: 100, ru: 'Достигни длины 250', en: 'Reach length 250', v: () => best},
+  {id: 'games50',goal: 50,    item: 'party',    gems: 100, ru: 'Сыграй 50 игр', en: 'Play 50 games', v: () => D.st.games},
+  {id: 'time600',goal: 600,   item: 'monocle',  gems: 120, ru: 'Продержись 10 минут', en: 'Survive 10 minutes', v: () => D.st.time},
+  {id: 'lvl10',  goal: 10,    item: 'visor',    gems: 100, ru: 'Достигни 10 уровня', en: 'Reach level 10', v: () => D.lvl},
+  {id: 'q20',    goal: 20,    item: 'wizard',   gems: 120, ru: 'Выполни 20 заданий', en: 'Complete 20 quests', v: () => D.st.quests},
+  {id: 'kill100',goal: 100,   item: 'horns',    gems: 150, ru: 'Победи 100 ботов', en: 'Defeat 100 bots', v: () => D.st.kills},
+  {id: 'food10k',goal: 10000, item: 'stars',    gems: 150, ru: 'Съешь 10 000 шариков', en: 'Eat 10,000 orbs', v: () => D.st.food},
+  {id: 'top60',  goal: 60,    item: 'champion', gems: 150, ru: 'Будь первым в топе 60 секунд за игру', en: 'Hold the #1 spot for 60 s in one game', v: () => D.st.top1},
+  {id: 'hard200',goal: 200,   item: 'aurora',   gems: 200, ru: 'Длина 200 на сложной', en: 'Length 200 on Hard', v: () => D.st.hard},
+  {id: 'len500', goal: 500,   item: 'viking',   gems: 250, ru: 'Достигни длины 500', en: 'Reach length 500', v: () => best},
+  {id: 'lvl25',  goal: 25,    item: 'prism',    gems: 300, ru: 'Достигни 25 уровня', en: 'Reach level 25', v: () => D.lvl}
+];
+const ACH_OF = {}; for (const a of ACH) ACH_OF[a.item] = a;
+
+/* ---------- улучшения и бонусы ---------- */
+const UPS = [
+  {id: 'magnet', n: ['Магнит', 'Magnet'], d: ['Радиус сбора шариков +15% за уровень', 'Orb pickup radius +15% per level'], base: 150},
+  {id: 'tank',   n: ['Турбобак', 'Turbo tank'], d: ['Ускорение тратит на 15% меньше массы', 'Boost burns 15% less length'], base: 150},
+  {id: 'start',  n: ['Фора', 'Head start'], d: ['+5 к стартовой длине за уровень', '+5 starting length per level'], base: 120},
+  {id: 'greed',  n: ['Жадность', 'Greed'], d: ['+10% кристаллов за игру', '+10% crystals per game'], base: 200},
+  {id: 'wise',   n: ['Мудрость', 'Wisdom'], d: ['+10% опыта за игру', '+10% XP per game'], base: 180}
+];
+const UP_MAX = 5;
+const upCost = (u, lv) => Math.round(u.base * 1.5 * Math.pow(2, lv) / 10) * 10;
+const upLvl = lv => 2 + lv * 3;
+const BOOSTS = [{len: 15, cost: 60, lvl: 1}, {len: 40, cost: 150, lvl: 4}, {len: 80, cost: 330, lvl: 9}];
+
+/* ---------- задания ---------- */
+const QT = [
+  {k: 'food',   g: L => 50 + L * 12,  m: 1,   ru: n => `Съешь ${n} шариков за одну игру`, en: n => `Eat ${n} orbs in one game`},
+  {k: 'len',    g: L => 40 + L * 10,  m: 1,   ru: n => `Достигни длины ${n}`, en: n => `Reach length ${n}`},
+  {k: 'kills',  g: L => Math.min(12, 1 + Math.floor(L / 3)), m: 1.3, ru: n => `Победи ботов за одну игру: ${n}`, en: n => `Defeat ${n} bots in one game`},
+  {k: 'time',   g: L => 60 + L * 12,  m: 1,   ru: n => `Продержись ${n} секунд`, en: n => `Survive ${n} seconds`},
+  {k: 'top1',   g: L => 10 + L * 3,   m: 1.3, ru: n => `Будь первым в топе ${n} секунд`, en: n => `Hold #1 for ${n} seconds`},
+  {k: 'hard',   g: L => 30 + L * 6,   m: 1.4, ru: n => `Длина ${n} на сложной`, en: n => `Length ${n} on Hard`},
+  {k: 'foodT',  g: L => 300 + L * 80, m: 1.2, tot: 'food', ru: n => `Съешь ${n} шариков (за несколько игр)`, en: n => `Eat ${n} orbs (across games)`},
+  {k: 'killsT', g: L => 5 + L * 2,    m: 1.2, tot: 'kills', ru: n => `Победи ${n} ботов (за несколько игр)`, en: n => `Defeat ${n} bots (across games)`}
+];
+const QTK = {}; for (const q of QT) QTK[q.k] = q;
+
+/* ---------- профиль игрока ---------- */
+let D = defD();
+function defD() {
+  return {coins: 0, xp: 0, lvl: 1, own: {skin: ['neon'], hat: [], face: [], trail: []},
+    eq: {skin: 'neon', hat: null, face: null, trail: null}, maps: ['arena', 'cage', 'cosmos', 'pillars'],
+    up: {magnet: 0, tank: 0, start: 0, greed: 0, wise: 0},
+    st: {kills: 0, food: 0, games: 0, time: 0, hard: 0, mkg: 0, top1: 0, quests: 0, deaths: 0}, boost: 0, ach: [], q: [], adp: {}};
+}
+let player = null, cloudT = 0, loaded = false;
+/* берём более свежую из двух копий: локальную или облачную (сохранения игрока через SDK) */
+function loadD(cloud) {
+  let x = null;
+  try { x = JSON.parse(localStorage.getItem('ns_d')); } catch (e) {}
+  if (cloud && typeof cloud === 'object' && (!x || (cloud.ts || 0) >= (x.ts || 0))) x = cloud;
+  if (x) {
+    if (x.unlocked) { // старый формат сохранения
+      x.own = {skin: x.unlocked.filter(id => IT[id])}; x.eq = {skin: IT[x.skin] ? x.skin : 'neon'};
+      x.st = {kills: x.kills || 0, time: x.time || 0, hard: x.hard || 0};
+    }
+    for (const k of ['own', 'eq', 'up', 'st']) if (x[k]) Object.assign(D[k], x[k]);
+    for (const k of ['coins', 'xp', 'lvl', 'boost', 'ach', 'q', 'maps', 'best', 'cfg', 'muted', 'ts', 'gfx', 'gfxManual', 'perf', 'adp', 'nick', 'obots', 'ctrl', 'joyFix', 'joyPos', 'joySize', 'bstPos', 'bstSize']) if (x[k] !== undefined) D[k] = x[k];
+  }
+  for (const c of CATS) if (!Array.isArray(D.own[c])) D.own[c] = [];
+  if (!Array.isArray(D.nick)) D.nick = [Math.floor(rnd(16)), Math.floor(rnd(16))];
+  if (!D.own.skin.includes('neon')) D.own.skin.push('neon');
+  for (const m of ['arena', 'cage', 'cosmos', 'pillars']) if (!D.maps.includes(m)) D.maps.push(m);
+  // достижения, предмет за которые уже есть, считаем выполненными без повторной награды
+  for (const a of ACH) if (!D.ach.includes(a.id) && owned(IT[a.item]) && a.v() >= a.goal) D.ach.push(a.id);
+  fillQuests();
+}
+function saveD(now) {
+  if (!loaded) return; // не затираем сохранение, пока оно не загружено
+  D.ts = Date.now(); D.best = best; D.cfg = {bots: botN, diff, map: mapIdx}; D.muted = muted;
+  try { localStorage.setItem('ns_d', JSON.stringify(D)); } catch (e) {}
+  if (!player) return;
+  clearTimeout(cloudT);
+  const send = () => { try { player.setData({ns: D}, true).catch(() => {}); } catch (e) {} };
+  if (now) send(); else cloudT = setTimeout(send, 1500);
+}
+const owned = it => !!it && (it.free || D.own[it.cat].includes(it.id));
+const xpNeed = L => 60 + 25 * L;
+function addXP(x) {
+  D.xp += x;
+  while (D.lvl < 50 && D.xp >= xpNeed(D.lvl)) {
+    D.xp -= xpNeed(D.lvl); D.lvl++;
+    const g = 10 + 3 * D.lvl; D.coins += g;
+    toast(`⭐ ${t.lvlUp}: ${D.lvl}! +${g} 💎`);
+  }
+}
+function grant(it) { if (it && !D.own[it.cat].includes(it.id)) D.own[it.cat].push(it.id); }
+function checkAch() {
+  for (const a of ACH) {
+    if (D.ach.includes(a.id) || a.v() < a.goal) continue;
+    D.ach.push(a.id); D.coins += a.gems; grant(IT[a.item]);
+    toast(`🏆 ${a[LI() ? 'en' : 'ru']} — ${IT[a.item].n[LI()]} (${t.got}) +${a.gems} 💎`);
+  }
+}
+function newQuest() {
+  const have = D.q.map(q => q.k), pool = QT.filter(q => !have.includes(q.k));
+  const q = pool[Math.floor(rnd(pool.length))], L = D.lvl;
+  return {k: q.k, goal: q.g(L), p: 0, s: q.tot ? D.st[q.tot] : 0, fresh: state === 'play',
+    rw: Math.round((20 + L * 4) * q.m), xp: 25 + L * 5};
+}
+function fillQuests() { D.q = D.q.filter(q => QTK[q.k]); while (D.q.length < 3) D.q.push(newQuest()); }
+function questVal(q) {
+  const d = QTK[q.k];
+  if (d.tot) return D.st[d.tot] - q.s;
+  if (q.fresh || !me) return q.p;
+  const len = me.alive ? me.seg.length : lastLen;
+  return {food: G.food, len: Math.max(G.len, len), kills: G.kills, time: Math.floor(gTime), top1: G.top1, hard: diff === 2 ? Math.max(G.len, len) : 0}[q.k];
+}
+function questTick() {
+  for (let i = 0; i < D.q.length; i++) {
+    const q = D.q[i]; q.p = Math.max(q.p, questVal(q));
+    if (q.p >= q.goal) {
+      D.coins += q.rw; addXP(q.xp); D.st.quests++;
+      toast(`✅ ${t.qDone}: ${QTK[q.k][LI() ? 'en' : 'ru'](q.goal)} +${q.rw} 💎`);
+      D.q.splice(i, 1); D.q.splice(i, 0, newQuest());
+    }
+  }
+}
+let toastQ = [], toastBusy = false;
+function toast(msg, q) { toastQ.push([msg, q]); if (!toastBusy) nextToast(); }
+function nextToast() {
+  const el = document.getElementById('toast'), m = toastQ.shift();
+  if (!m) { toastBusy = false; el.style.opacity = 0; return; }
+  toastBusy = true; el.textContent = m[0]; el.style.opacity = 1;
+  if (!m[1]) { beep(880, .15); setTimeout(() => beep(1175, .2), 150); }
+  setTimeout(() => { el.style.opacity = 0; setTimeout(nextToast, 300); }, toastQ.length ? 2200 : 3200);
+}
+
+/* ---------- карты ---------- */
+const MAPS = [
+  {id: 'arena',   n: ['Арена', 'Arena'],       size: 3200, bg: ['#16205c', '#0a0f33'], grid: 'rgba(120,150,255,.12)', border: '#ff3050', obs: 0},
+  {id: 'cage',    n: ['Клетка', 'Cage'],       size: 1800, bg: ['#3a1450', '#12061f'], grid: 'rgba(255,120,220,.14)', border: '#ff9a30', obs: 0},
+  {id: 'cosmos',  n: ['Космос', 'Cosmos'],     size: 4800, bg: ['#0b2a3a', '#02080f'], grid: 'rgba(90,255,220,.10)',  border: '#30d0ff', obs: 0},
+  {id: 'pillars', n: ['Колонны', 'Pillars'],   size: 3200, bg: ['#1d3a1d', '#07140a'], grid: 'rgba(120,255,140,.12)', border: '#ffd23f', obs: 14, pil: ['#2b4a2b', '#6fae6f']},
+  {id: 'ring',    n: ['Ринг', 'Ring'],         size: 1500, round: 1, bg: ['#4a1030', '#14040c'], grid: 'rgba(255,140,180,.13)', border: '#ff4fa0', obs: 0, lvl: 3, price: 200},
+  {id: 'crystal', n: ['Кристаллы', 'Crystals'],size: 2600, bg: ['#122a4a', '#050b18'], grid: 'rgba(120,200,255,.12)', border: '#7ad7ff', obs: 24, orad: [28, 22], st: 'crystal', pil: ['#1d5a8a', '#a8ecff'], lvl: 5, price: 350},
+  {id: 'ocean',   n: ['Океан', 'Ocean'],       size: 4200, round: 1, bg: ['#0a3550', '#020c18'], grid: 'rgba(80,200,255,.10)', border: '#3fe0ff', obs: 0, lvl: 7, price: 500},
+  {id: 'volcano', n: ['Вулкан', 'Volcano'],    size: 3600, bg: ['#3a1208', '#100402'], grid: 'rgba(255,140,80,.09)', border: '#ff6a00', obs: 10, orad: [80, 60], st: 'pool', lvl: 10, price: 800},
+  {id: 'garden',  n: ['Сад', 'Garden'],        size: 3000, bg: ['#173a26', '#06140c'], grid: 'rgba(140,255,180,.10)', border: '#ffd23f', obs: 'grid', st: 'bush', lvl: 13, price: 1100},
+  {id: 'galaxy',  n: ['Галактика', 'Galaxy'],  size: 7000, round: 1, bg: ['#1c0f3f', '#04020c'], grid: 'rgba(180,140,255,.07)', border: '#b58cff', obs: 0, stars: 1, lvl: 16, price: 1500}
+];
+for (const m of MAPS) if (m.price) m.price = Math.round(m.price * PRICE_K / 50) * 50;
+const mapSize = m => m.size < 2000 ? 0 : m.size < 3500 ? 1 : m.size < 5000 ? 2 : 3;
+
+/* ---------- мир ---------- */
+let WS = 3200, FOODS = 450, mapIdx = 0, MP = MAPS[0], obst = [], stars = [];
+let foods = [], snakes = [], pend = [], parts = [], me = null, cam = {x: WS / 2, y: WS / 2, z: 1}, UID = 0;
+let botN = 20, lastLen = 0, earned = 0, gotXp = 0, x2used = false, gTime = 0, tickAcc = 0, prevScreen = () => {}, shopTab = 0;
+let G = {food: 0, kills: 0, len: 0, top1: 0};
+const LV = [
+  {iv: .28, turn: 2.4, look: 100, cand: 8,  vision: 300, cluster: 0,  hunt: 0, wob: .3, err: .04},
+  {iv: .17, turn: 3.2, look: 140, cand: 12, vision: 440, cluster: .6, hunt: 1, wob: .1, err: .03, huntR: 330, huntP: .12, huntMin: 40, huntDur: 2.5, cd: 6},
+  {iv: .09, turn: 4.2, look: 210, cand: 16, vision: 650, cluster: 1.3, hunt: 2, wob: 0,  err: 0,   huntR: 400, huntP: .22, huntMin: 30, huntDur: 3, cd: 5}
+];
+const rad = s => s.fixR || 9 + Math.min(s.seg.length, 300) * .022;
+const viewR = () => Math.hypot(W, H) / 2 / Math.max(cam.z, .3);
+function inArena(x, y, m) {
+  if (MP.round) { const dx = x - WS / 2, dy = y - WS / 2, R = WS / 2 - m; return dx * dx + dy * dy < R * R; }
+  return x > m && y > m && x < WS - m && y < WS - m;
+}
+function freePos(m, e) {
+  let x, y;
+  for (let k = 0; k < 40; k++) {
+    x = e + rnd(WS - 2 * e); y = e + rnd(WS - 2 * e);
+    if (!inArena(x, y, e)) continue;
+    if (obst.every(o => Math.hypot(o.x - x, o.y - y) > o.r + m)) break;
+  }
+  return {x, y};
+}
+function addFood(x, y, v, h) { foods.push({x, y, v, h: h === undefined ? Math.floor(rnd(360)) : h, ph: rnd(6), dead: false}); }
+function randFood() { const p = freePos(15, 20); addFood(p.x, p.y, 1 + (Math.random() < .15 ? 1 : 0)); }
+
+/* сетки для быстрого поиска: еда (100px) и сегменты змей (64px) */
+const FC = 100, SC = 64;
+let fN = 1, fCells = [[]], fV = new Float32Array(1);
+let sN = 1, sHead = new Int32Array(1), sCap = 8192, sCnt = 0;
+let sNext = new Int32Array(sCap), sX = new Float32Array(sCap), sY = new Float32Array(sCap), sR = new Float32Array(sCap), sU = new Int32Array(sCap), sV = new Uint8Array(sCap);
+const byUid = new Map();
+function allocGrids() {
+  fN = Math.ceil(WS / FC); fCells = Array.from({length: fN * fN}, () => []); fV = new Float32Array(fN * fN);
+  sN = Math.ceil(WS / SC); sHead = new Int32Array(sN * sN);
+}
+const fci = (x, y) => { let cx = (x / FC) | 0, cy = (y / FC) | 0; cx = cx < 0 ? 0 : cx >= fN ? fN - 1 : cx; cy = cy < 0 ? 0 : cy >= fN ? fN - 1 : cy; return cy * fN + cx; };
+function buildFoodGrid() {
+  for (const a of fCells) a.length = 0; fV.fill(0);
+  for (const f of foods) { if (f.dead) continue; const i = fci(f.x, f.y); fCells[i].push(f); fV[i] += f.v; }
+}
+function growSeg() {
+  sCap *= 2; const g = (A, C) => { const B = new C(sCap); B.set(A); return B; };
+  sNext = g(sNext, Int32Array); sX = g(sX, Float32Array); sY = g(sY, Float32Array); sR = g(sR, Float32Array); sU = g(sU, Int32Array); sV = g(sV, Uint8Array);
+}
+function segPut(x, y, r, uid, v) {
+  if (sCnt >= sCap) growSeg();
+  let cx = (x / SC) | 0, cy = (y / SC) | 0;
+  cx = cx < 0 ? 0 : cx >= sN ? sN - 1 : cx; cy = cy < 0 ? 0 : cy >= sN ? sN - 1 : cy;
+  const c = cy * sN + cx;
+  sX[sCnt] = x; sY[sCnt] = y; sR[sCnt] = r; sU[sCnt] = uid; sV[sCnt] = v; sNext[sCnt] = sHead[c]; sHead[c] = sCnt++;
+}
+function buildSegGrid() {
+  sHead.fill(-1); sCnt = 0; byUid.clear();
+  for (const s of snakes) {
+    if (!s.alive) continue;
+    byUid.set(s.uid, s); const r = rad(s);
+    for (const p of s.seg) segPut(p.x, p.y, r, s.uid, 0);
+    // виртуальные точки впереди головы: боты заранее уходят от лобовых столкновений
+    const h = s.seg[0], ca = Math.cos(s.ang), sa = Math.sin(s.ang), sp = s.boost ? 1.8 : 1;
+    for (let k = 1; k <= 3; k++) segPut(h.x + ca * k * 22 * sp, h.y + sa * k * 22 * sp, r + 4, s.uid, 1);
+  }
+}
+/* есть ли чужой сегмент ближе base + kR·(его радиус); возвращает uid владельца или 0.
+   real = true — только настоящие сегменты (для столкновений), без прогнозных точек */
+function segQ(x, y, base, kR, uid, real) {
+  const rng = Math.ceil((base + 16 * kR) / SC), cx = Math.floor(x / SC), cy = Math.floor(y / SC);
+  const j0 = Math.max(0, cy - rng), j1 = Math.min(sN - 1, cy + rng), i0 = Math.max(0, cx - rng), i1 = Math.min(sN - 1, cx + rng);
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+    for (let k = sHead[j * sN + i]; k >= 0; k = sNext[k]) {
+      if (sU[k] === uid || (real && sV[k])) continue;
+      const dx = sX[k] - x, dy = sY[k] - y, l = base + sR[k] * kR;
+      if (dx * dx + dy * dy < l * l) return sU[k];
+    }
+  }
+  return 0;
+}
+function nearestSeg(p) {
+  let near = 1e9;
+  for (const o of snakes) {
+    if (!o.alive) continue;
+    for (let i = 0; i < o.seg.length; i += 3) { const d = Math.hypot(o.seg[i].x - p.x, o.seg[i].y - p.y); if (d < near) near = d; }
+  }
+  for (const a of pend) near = Math.min(near, Math.hypot(a.x - p.x, a.y - p.y) - a.R);
+  return near;
+}
+/* размер свёрнутого в спираль червя */
+function coilR(n) { const r = 9 + Math.min(n, 300) * .022, sp = r * .62, pitch = 2 * r + 4; return Math.sqrt(n * sp * pitch / Math.PI) + r + pitch * .5; }
+function spawnPos(clear) {
+  const pl = me && me.alive ? me.seg[0] : null;
+  const minP = pl ? Math.min(viewR() + 150, WS * .4) : 0;
+  let bestP = null, bs = -1;
+  for (let k = 0; k < 40; k++) {
+    const p = freePos(clear + 40, clear + 140);
+    const dP = pl ? Math.hypot(p.x - pl.x, p.y - pl.y) : 1e9, near = nearestSeg(p);
+    if (dP >= minP && near > clear + 200) return p;
+    const sc = Math.min(dP, minP) * 2 + Math.min(near, clear + 200);
+    if (sc > bs) { bs = sc; bestP = p; }
+  }
+  return bestP;
+}
+const toCenter = p => Math.atan2(WS / 2 - p.y, WS / 2 - p.x) + (Math.random() - .5) * 1.2;
+function mkSnake(o) {
+  const s = {uid: ++UID, bot: !!o.bot, sk: o.sk, hat: o.hat || null, face: o.face || null, trail: o.trail || null,
+    ang: 0, want: 0, g: 0, drain: 0, think: rnd(.3), alive: true, seg: [], boost: false, boostOk: true,
+    mode: 'feed', prey: null, modeT: 0, cd: 2 + rnd(4), tgt: null, tgtT: 0, tgtLim: 0, bans: [], wx: WS / 2, wy: WS / 2, wanderT: 0, emit: 0};
+  for (let i = 0; i < o.n; i++) s.seg.push({x: 0, y: 0});
+  return s;
+}
+/* прямая линия (игрок) */
+function lineUp(s, p, a) {
+  const sp = rad(s) * .62; s.ang = s.want = a;
+  s.seg.forEach((q, i) => { q.x = p.x - Math.cos(a) * i * sp; q.y = p.y - Math.sin(a) * i * sp; });
+}
+/* спираль Архимеда: хвост в центре, голова снаружи — компактно помещается в ауру */
+function coil(s, p, dir) {
+  const n = s.seg.length, r = rad(s), sp = r * .62, b = (2 * r + 4) / (2 * Math.PI), pts = [];
+  let th = Math.PI * 1.2;
+  for (let i = 0; i < n; i++) { const rr = b * th; pts.push([rr * Math.cos(th), rr * Math.sin(th)]); th += sp / Math.sqrt(rr * rr + b * b); }
+  // случайное зеркалирование, чтобы спирали закручивались в обе стороны
+  if (Math.random() < .5) for (const q of pts) q[1] = -q[1];
+  const a = pts[n - 1], q = pts[Math.max(0, n - 2)], rot = dir - Math.atan2(a[1] - q[1], a[0] - q[0]);
+  const cr = Math.cos(rot), sr = Math.sin(rot);
+  for (let i = 0; i < n; i++) {
+    const [x, y] = pts[i], seg = s.seg[n - 1 - i];
+    seg.x = p.x + x * cr - y * sr; seg.y = p.y + x * sr + y * cr;
+  }
+  s.ang = s.want = dir;
+}
+function randBot(n) {
+  const sk = SKINS[Math.floor(rnd(SKINS.length))];
+  const hats = ITEMS.filter(i => i.cat === 'hat'), faces = ITEMS.filter(i => i.cat === 'face');
+  return mkSnake({bot: 1, n, sk, hat: Math.random() < .3 ? hats[Math.floor(rnd(hats.length))].id : null,
+    face: Math.random() < .2 ? faces[Math.floor(rnd(faces.length))].id : null});
+}
+/* на старте боты разного размера, в том числе очень крупные */
+function startSize() {
+  const r = Math.random(), sc = Math.min(1, Math.pow(WS / 3200, 1.6) * (MP.round ? .8 : 1));
+  const n = r < .35 ? 12 + rnd(18) : r < .7 ? 35 + rnd(55) : r < .9 ? 100 + rnd(80) : 220 + rnd(130);
+  return Math.max(12, Math.round(n * (n > 40 ? sc : 1)));
+}
+function genObst() {
+  obst = []; stars = [];
+  if (MP.obs === 'grid') {
+    const st = 560;
+    for (let y = st / 2 + 100; y < WS - 200; y += st) for (let x = st / 2 + 100; x < WS - 200; x += st) {
+      const ox = x + rnd(120) - 60, oy = y + rnd(120) - 60;
+      if (Math.hypot(ox - WS / 2, oy - WS / 2) < 450) continue;
+      obst.push({x: ox, y: oy, r: 50 + rnd(25), ph: rnd(6)});
+    }
+  } else {
+    const [a, b] = MP.orad || [60, 50];
+    for (let i = 0; i < MP.obs; i++) {
+      for (let k = 0; k < 40; k++) {
+        const rr = a + rnd(b), x = 250 + rnd(WS - 500), y = 250 + rnd(WS - 500);
+        if (Math.hypot(x - WS / 2, y - WS / 2) < 450 || !inArena(x, y, rr + 200)) continue;
+        if (obst.every(o => Math.hypot(o.x - x, o.y - y) > o.r + rr + 160)) { obst.push({x, y, r: rr, ph: rnd(6)}); break; }
+      }
+    }
+  }
+  if (MP.stars) for (let i = 0; i < 900; i++) stars.push([rnd(WS), rnd(WS), Math.random() < .1 ? 2.4 : 1.2, rnd(6)]);
+}
+function initWorld() {
+  bgKey = '';
+  MP = MAPS[mapIdx]; WS = MP.size; cam.x = cam.y = WS / 2;
+  FOODS = Math.round((300 + botN * 10) * Math.pow(WS / 3200, 1.5) * (MP.round ? .8 : 1));
+  genObst(); allocGrids();
+  foods = []; snakes = []; pend = []; parts = []; me = null;
+  for (let i = 0; i < FOODS; i++) randFood();
+  for (let i = 0; i < botN; i++) {
+    const n = startSize(), s = randBot(n), p = spawnPos(coilR(n));
+    coil(s, p, toCenter(p)); snakes.push(s);
+  }
+  buildSegGrid(); buildFoodGrid();
+}
+
+/* ---------- движение ---------- */
+function stepSnake(s, dt) {
+  const L = s.seg, h = L[0], r = rad(s);
+  let da = angd(s.want, s.ang);
+  const tr = (s.bot ? LV[diff].turn : 4.6) * dt;
+  s.ang += Math.max(-tr, Math.min(tr, da));
+  const boosting = s.boost && L.length > 10;
+  const sp = boosting ? 230 : 130;
+  h.x += Math.cos(s.ang) * sp * dt; h.y += Math.sin(s.ang) * sp * dt;
+  const d = r * .62;
+  for (let i = 1; i < L.length; i++) {
+    const p = L[i - 1], q = L[i], dx = q.x - p.x, dy = q.y - p.y, dd = Math.hypot(dx, dy) || 1;
+    if (dd > d) { q.x = p.x + dx / dd * d; q.y = p.y + dy / dd * d; }
+  }
+  if (boosting) {
+    s.drain += dt;
+    const lim = s === me ? .12 * (1 + .15 * D.up.tank) : .12;
+    if (s.drain > lim) { s.drain = 0; const q = L.pop(); if (foods.length < FOODS * 2.5) addFood(q.x, q.y, 1, s.sk.hue); }
+  }
+  // еда через сетку
+  const mag = s === me ? 1 + .15 * D.up.magnet : 1, base = (r + 10) * mag, pull = s === me && mag > 1 ? base * 2.2 : 0;
+  const qr = Math.max(base + 6 * mag, pull), cx0 = Math.floor((h.x - qr) / FC), cx1 = Math.floor((h.x + qr) / FC), cy0 = Math.floor((h.y - qr) / FC), cy1 = Math.floor((h.y + qr) / FC);
+  for (let cy = Math.max(0, cy0); cy <= Math.min(fN - 1, cy1); cy++) for (let cx = Math.max(0, cx0); cx <= Math.min(fN - 1, cx1); cx++) {
+    for (const f of fCells[cy * fN + cx]) {
+      if (f.dead) continue;
+      const dx = f.x - h.x, dy = f.y - h.y, d2 = dx * dx + dy * dy, lim = base + f.v * 2 * mag;
+      if (d2 < lim * lim) {
+        f.dead = true; s.g += f.v * .6;
+        if (s === me) { G.food++; D.st.food++; if (tNow - lastEat > .06) { lastEat = tNow; beep(500 + rnd(200), .05); } }
+      } else if (pull && d2 < pull * pull) { const dd = Math.sqrt(d2), k = Math.min(dd, 260 * dt) / dd; f.x -= dx * k; f.y -= dy * k; }
+    }
+  }
+  while (s.g >= 1) { s.g--; const q = L[L.length - 1]; L.push({x: q.x, y: q.y}); }
+  if (s === me && L.length > best) best = L.length;
+  if (s.trail) emitTrail(s, dt, boosting);
+}
+
+/* ---------- поведение ботов (скриптовая логика NPC) ----------
+   1) цель: шарики оцениваются по ценности (с учётом скоплений) / времени пути; недостижимые
+      (внутри круга разворота) пропускаются, а цель, к которой бот не может подобраться, временно запрещается;
+   2) охота ограничена по времени и чередуется с кормёжкой, чтобы боты набирали массу;
+   3) направление выбирается лучами: из нескольких курсов берётся ближайший к цели свободный */
+function danger(x, y, r, uid) {
+  if (!inArena(x, y, r + 14)) return true;
+  for (const o of obst) { const dx = o.x - x, dy = o.y - y, l = o.r + r + 10; if (dx * dx + dy * dy < l * l) return true; }
+  for (const a of pend) { const dx = a.x - x, dy = a.y - y; if (dx * dx + dy * dy < a.R * a.R) return true; }
+  return segQ(x, y, r + 8, 1, uid) !== 0;
+}
+/* проверка курса по реальной траектории: бот поворачивает к курсу a с ограниченной скоростью, поэтому путь — дуга */
+function clearance(b, a, look, r, P, sp) {
+  const h = b.seg[0], K = 7, st = look / K, turn = P.turn * st / sp;
+  let x = h.x, y = h.y, ang = b.ang;
+  for (let k = 1; k <= K; k++) {
+    const da = angd(a, ang); ang += Math.max(-turn, Math.min(turn, da));
+    x += Math.cos(ang) * st; y += Math.sin(ang) * st;
+    if (danger(x, y, r, b.uid)) return (k - 1) / K;
+  }
+  return 1;
+}
+function steer(b, want, P, boost) {
+  const r = rad(b), sp = boost ? 230 : 130, look = Math.max(P.look, 2.4 * sp / P.turn) + r * 2;
+  const c0 = clearance(b, want, look, r, P, sp);
+  b.boostOk = c0 >= 1;
+  if (c0 >= 1) return want;
+  let bestA = want, bc = (1 - c0) * 4 + Math.abs(angd(want, b.ang)) / Math.PI * .3;
+  for (let j = 0; j < P.cand; j++) {
+    const a = b.ang + j / P.cand * Math.PI * 2, c = clearance(b, a, look, r, P, sp);
+    const cost = Math.abs(angd(a, want)) / Math.PI + (1 - c) * 4 + Math.abs(angd(a, b.ang)) / Math.PI * .3;
+    if (cost < bc) { bc = cost; bestA = a; }
+  }
+  return bestA;
+}
+function banned(b, f) { for (const x of b.bans) if (x[0] === f && x[1] > tNow) return true; return false; }
+function pickFood(b, P) {
+  const h = b.seg[0], ca = Math.cos(b.ang), sa = Math.sin(b.ang), R = 130 / P.turn, eatR = rad(b) + 12;
+  const cLx = h.x - sa * R, cLy = h.y + ca * R, cRx = h.x + sa * R, cRy = h.y - ca * R;
+  const inR = R - eatR * .7, inR2 = inR > 0 ? inR * inR : 0, V = P.vision, V2 = V * V;
+  let bf = null, bs = 0, bd = 0;
+  const cx0 = Math.max(0, Math.floor((h.x - V) / FC)), cx1 = Math.min(fN - 1, Math.floor((h.x + V) / FC));
+  const cy0 = Math.max(0, Math.floor((h.y - V) / FC)), cy1 = Math.min(fN - 1, Math.floor((h.y + V) / FC));
+  for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
+    const ci = cy * fN + cx, cell = fCells[ci]; if (!cell.length) continue;
+    const bonus = P.cluster * fV[ci] * .35;
+    for (const f of cell) {
+      if (f.dead) continue;
+      const dx = f.x - h.x, dy = f.y - h.y, d2 = dx * dx + dy * dy;
+      if (d2 > V2) continue;
+      if (inR2 && (sq(f.x - cLx, f.y - cLy) < inR2 || sq(f.x - cRx, f.y - cRy) < inR2)) continue;
+      if (b.bans.length && banned(b, f)) continue;
+      if (!inArena(f.x, f.y, eatR + 20)) continue;
+      const d = Math.sqrt(d2), ad = Math.abs(angd(Math.atan2(dy, dx), b.ang));
+      let sc = (f.v + bonus) / (30 + d + ad * R * 1.4);
+      if (f === b.tgt) sc *= 1.3;
+      if (sc > bs) { bs = sc; bf = f; bd = d; }
+    }
+  }
+  if (bf && bf !== b.tgt) { b.tgt = bf; b.tgtT = 0; b.tgtLim = bd / 120 + 1.2; }
+  if (b.bans.length > 8) b.bans = b.bans.filter(x => x[1] > tNow);
+  return bf;
+}
+function think(b, dt) {
+  const P = LV[diff];
+  b.tgtT += dt; b.cd -= dt; b.modeT -= dt; b.wanderT -= dt;
+  b.think -= dt; if (b.think > 0) return; b.think = P.iv * (.75 + rnd(.5));
+  const h = b.seg[0], n = b.seg.length;
+  let want, boost = false;
+  if (b.mode === 'hunt') {
+    const v = b.prey;
+    if (!v || !v.alive || b.modeT <= 0 || Math.hypot(v.seg[0].x - h.x, v.seg[0].y - h.y) > P.huntR * 1.6) {
+      b.mode = 'feed'; b.prey = null; b.cd = P.cd + rnd(P.cd);
+    }
+  }
+  if (b.mode === 'feed' && P.hunt && b.cd <= 0 && n >= P.huntMin) {
+    if (Math.random() < P.huntP) {
+      let bs = 0, bv = null;
+      for (const o of snakes) {
+        if (o === b || !o.alive) continue;
+        const q = o.seg[0], d = Math.hypot(q.x - h.x, q.y - h.y);
+        if (d > P.huntR || o.seg.length > n * (P.hunt === 2 ? 1.4 : .8)) continue;
+        const sc = (o === me ? 1.6 : 1) / (d + 50);
+        if (sc > bs) { bs = sc; bv = o; }
+      }
+      if (bv) { b.mode = 'hunt'; b.prey = bv; b.modeT = P.huntDur; }
+    }
+    if (b.mode !== 'hunt') b.cd = 1 + rnd(1.5);
+  }
+  if (b.mode === 'hunt') {
+    const v = b.prey, q = v.seg[0], d = Math.hypot(q.x - h.x, q.y - h.y), lead = Math.min(220, Math.max(50, d * .6)) + 20;
+    want = Math.atan2(q.y + Math.sin(v.ang) * lead - h.y, q.x + Math.cos(v.ang) * lead - h.x);
+    boost = P.hunt === 2 && d < 320 && n > 25 && Math.abs(angd(want, b.ang)) < .6;
+  } else {
+    if (b.tgt && (b.tgt.dead || b.tgtT > b.tgtLim)) { if (!b.tgt.dead) b.bans.push([b.tgt, tNow + 4]); b.tgt = null; }
+    const f = pickFood(b, P);
+    if (f) {
+      want = Math.atan2(f.y - h.y, f.x - h.x);
+      // сложные боты ускоряются к богатым скоплениям (остатки погибших змей)
+      if (P.hunt === 2 && n > 35) { const d = Math.hypot(f.x - h.x, f.y - h.y); boost = fV[fci(f.x, f.y)] >= 18 && d > 170 && d < 450 && Math.abs(angd(want, b.ang)) < .4; }
+    } else {
+      if (b.wanderT <= 0) { b.wanderT = 2 + rnd(3); const p = freePos(0, 300); b.wx = p.x; b.wy = p.y; }
+      want = Math.atan2(b.wy - h.y, b.wx - h.x);
+    }
+  }
+  want += (Math.random() - .5) * P.wob * 2;
+  b.want = Math.random() < P.err ? want : steer(b, want, P, boost);
+  b.boost = boost && b.boostOk;
+}
+
+/* ---------- смерть и появление ботов ---------- */
+const AURA_T = 5;
+function queueSpawn() {
+  const n = Math.random() < .15 ? 30 + Math.floor(rnd(40)) : 10 + Math.floor(rnd(11));
+  const R = Math.max(70, coilR(n) + 40), p = spawnPos(R);
+  const s = randBot(n);
+  pend.push({x: p.x, y: p.y, R, t: AURA_T, blk: 0, s});
+}
+function spawnFrom(a) { coil(a.s, a, toCenter(a)); snakes.push(a.s); }
+function die(s, killer) {
+  s.alive = false;
+  // крупные черви оставляют меньше, но более крупных шариков (масса та же, отрисовка дешевле)
+  const st = Math.max(2, Math.ceil(s.seg.length / 70)), v = Math.min(6, Math.round(st * 1.1));
+  s.seg.forEach((p, i) => { if (i % st === 0 && foods.length < FOODS * 2.5) addFood(p.x + rnd(10) - 5, p.y + rnd(10) - 5, v + (Math.random() < .2 ? 1 : 0), s.sk.hue); });
+  if (s === me) gameOver();
+  else {
+    queueSpawn();
+    if (me && killer === me && me.alive) { G.kills++; D.st.kills++; beep(900, .15); checkAch(); saveD(); }
+  }
+}
+function update(dt) {
+  if (online) return netUpdate(dt);
+  const playing = me && me.alive && state === 'play';
+  if (playing) { gTime += dt; tickAcc += dt; if (tickAcc >= 1) { tickAcc -= 1; statTick(); } if (turnL !== turnR) aim = me.ang + (turnR ? 1 : -1) * 1.2; me.want = aim; me.boost = boostHeld; }
+  buildFoodGrid();
+  for (const s of snakes) { if (!s.alive) continue; if (s.bot) think(s, dt); stepSnake(s, dt); }
+  buildSegGrid();
+  const dead = [];
+  for (const s of snakes) {
+    if (!s.alive) continue;
+    const h = s.seg[0], r = rad(s);
+    if (s.shield && s.shield > tNow && inArena(h.x, h.y, r)) continue;
+    if (!inArena(h.x, h.y, r)) { dead.push([s, null]); continue; }
+    if (obst.some(ob => sq(ob.x - h.x, ob.y - h.y) < (ob.r + r * .7) * (ob.r + r * .7))) { dead.push([s, null]); continue; }
+    const k = segQ(h.x, h.y, r * .55, .85, s.uid, true);
+    if (k) dead.push([s, byUid.get(k)]);
+  }
+  for (const [s, o] of dead) if (s.alive) die(s, o);
+  if (dead.length) snakes = snakes.filter(s => s.alive || s === me);
+  let j = 0; for (let i = 0; i < foods.length; i++) if (!foods[i].dead) foods[j++] = foods[i]; foods.length = j;
+  while (foods.length < FOODS) randFood();
+  // ожидающие появления боты: 5 секунд ауры, затем выход, если место свободно
+  for (let i = pend.length - 1; i >= 0; i--) {
+    const a = pend[i]; a.t -= dt;
+    if (a.t > 0) continue;
+    a.t = 0;
+    if (!segQ(a.x, a.y, a.R, 1, -1, true)) { spawnFrom(a); pend.splice(i, 1); }
+    else if ((a.blk += dt) > 6) { const p = spawnPos(a.R); a.x = p.x; a.y = p.y; a.t = AURA_T; a.blk = 0; }
+  }
+  stepParts(dt);
+  const s0 = Math.min(W, H) / 650;
+  let tx = WS / 2, ty = WS / 2, tz = s0 * .8;
+  const f = me && me.alive ? me : snakes.find(s => s.alive);
+  if (f) { tx = f.seg[0].x; ty = f.seg[0].y; }
+  if (playing) tz = s0 * (1.05 - Math.min(me.seg.length, 220) * .0022);
+  const k = Math.min(1, dt * 6);
+  cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k; cam.z += (tz - cam.z) * k;
+}
+function statTick() {
+  if (!me) return;
+  if (me.alive) {
+    G.len = Math.max(G.len, me.seg.length);
+    const rk = snakes.filter(s => s.alive && s.seg.length > me.seg.length).length + 1;
+    if (rk === 1) { G.top1++; D.st.top1 = Math.max(D.st.top1, G.top1); }
+  }
+  D.st.time = Math.max(D.st.time, Math.floor(gTime));
+  if (diff === 2 && !online) D.st.hard = Math.max(D.st.hard, G.len);
+  questTick(); checkAch(); saveD();
+}
+
+/* ---------- частицы шлейфа ---------- */
+function emitTrail(s, dt, boosting) {
+  const tl = s.seg[s.seg.length - 1], r = rad(s);
+  if (tl.x < cam.x - viewR() - 100 || tl.x > cam.x + viewR() + 100 || tl.y < cam.y - viewR() - 100 || tl.y > cam.y + viewR() + 100) return;
+  s.emit += dt * (boosting ? 46 : 20);
+  while (s.emit >= 1 && parts.length < 500) {
+    s.emit--;
+    const p = {k: s.trail, x: tl.x + rnd(r) - r / 2, y: tl.y - r * .25 + rnd(r) - r / 2, vx: rnd(30) - 15, vy: rnd(30) - 15, life: 1, max: 1, sz: 3 + rnd(3), h: rnd(360)};
+    if (p.k === 'love' || p.k === 'bubbles') { p.vy = -20 - rnd(20); p.max = 1.2; p.sz = 4 + rnd(4); }
+    if (p.k === 'snow') { p.vy = 15 + rnd(15); p.max = 1.4; p.sz = 2 + rnd(2.5); }
+    if (p.k === 'fire') { p.max = .55; p.sz = 6 + rnd(5); p.vy = -10 - rnd(20); }
+    if (p.k === 'comet') { p.max = .9; p.sz = 8 + rnd(6); p.h = (tNow * 120) % 360; }
+    if (p.k === 'stars') p.h = (tNow * 90 + rnd(60)) % 360;
+    if (p.k === 'notes') { p.vy = -25 - rnd(15); p.max = 1.3; p.sz = 5 + rnd(3); p.h = Math.random() < .5 ? 330 : 190; }
+    if (p.k === 'confetti') { p.vy = 10 + rnd(25); p.vx = rnd(60) - 30; p.max = 1.3; p.sz = 3 + rnd(3); p.h = rnd(360); p.rot = rnd(6); }
+    if (p.k === 'rbtrail') { p.max = 1; p.sz = 10 + rnd(6); p.h = (tNow * 200 + rnd(30)) % 360; p.vx *= .3; p.vy *= .3; }
+    p.life = p.max; parts.push(p);
+  }
+}
+function stepParts(dt) {
+  let j = 0;
+  for (const p of parts) { p.life -= dt; if (p.life <= 0) continue; p.x += p.vx * dt; p.y += p.vy * dt; parts[j++] = p; }
+  parts.length = j;
+}
+function star(c, x, y, r, k) {
+  c.beginPath();
+  for (let i = 0; i < k * 2; i++) { const a = i * Math.PI / k - Math.PI / 2, rr = i % 2 ? r * .42 : r; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+  c.closePath();
+}
+function heart(c, x, y, s) {
+  c.beginPath(); c.moveTo(x, y + s * .35);
+  c.bezierCurveTo(x - s * 1.1, y - s * .35, x - s * .45, y - s * 1.05, x, y - s * .45);
+  c.bezierCurveTo(x + s * .45, y - s * 1.05, x + s * 1.1, y - s * .35, x, y + s * .35); c.closePath();
+}
+function drawPart(c, p) {
+  const u = p.life / p.max;
+  c.globalAlpha = Math.min(1, u * 1.6);
+  switch (p.k) {
+    case 'sparkle': c.fillStyle = u > .5 ? '#ffffff' : '#fff2a0'; star(c, p.x, p.y, p.sz * (.5 + u * .7), 4); c.fill(); break;
+    case 'stars': c.fillStyle = `hsl(${p.h},100%,70%)`; star(c, p.x, p.y, p.sz * 1.1, 5); c.fill(); break;
+    case 'love': c.fillStyle = '#ff4f8b'; heart(c, p.x, p.y, p.sz); c.fill(); c.strokeStyle = '#7a0f35'; c.lineWidth = 1; c.stroke(); break;
+    case 'bubbles': c.strokeStyle = '#bff3ff'; c.lineWidth = 1.6; c.beginPath(); c.arc(p.x, p.y, p.sz * (1.4 - u * .6), 0, 7); c.stroke();
+      c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.arc(p.x - p.sz * .3, p.y - p.sz * .3, p.sz * .2, 0, 7); c.fill(); break;
+    case 'notes': {
+      c.fillStyle = `hsl(${p.h},90%,72%)`; c.strokeStyle = c.fillStyle; c.lineWidth = Math.max(1, p.sz * .18);
+      c.beginPath(); c.ellipse(p.x, p.y, p.sz * .5, p.sz * .36, -.4, 0, 7); c.fill();
+      c.beginPath(); c.moveTo(p.x + p.sz * .45, p.y); c.lineTo(p.x + p.sz * .45, p.y - p.sz * 1.4); c.quadraticCurveTo(p.x + p.sz, p.y - p.sz, p.x + p.sz * 1.1, p.y - p.sz * .6); c.stroke(); break; }
+    case 'confetti':
+      c.save(); c.translate(p.x, p.y); c.rotate((p.rot || 0) + tNow * 6); c.fillStyle = `hsl(${p.h},95%,60%)`; c.fillRect(-p.sz * .5, -p.sz * .25, p.sz, p.sz * .5); c.restore(); break;
+    case 'rbtrail': { c.globalCompositeOperation = 'lighter'; const q = p.sz * (.4 + u); c.drawImage(glow(Math.round(p.h / 10) * 10 % 360), p.x - q, p.y - q, q * 2, q * 2); c.globalCompositeOperation = 'source-over'; break; }
+    case 'snow': c.fillStyle = '#ffffff'; c.beginPath(); c.arc(p.x, p.y, p.sz, 0, 7); c.fill(); break;
+    case 'fire': { c.globalCompositeOperation = 'lighter'; const q = p.sz * (.4 + u); c.drawImage(glow(Math.round(10 + u * 40)), p.x - q, p.y - q, q * 2, q * 2); c.globalCompositeOperation = 'source-over'; break; }
+    case 'comet': { c.globalCompositeOperation = 'lighter'; const q = p.sz * (.3 + u); c.drawImage(glow(Math.round(p.h / 10) * 10), p.x - q, p.y - q, q * 2, q * 2); c.globalCompositeOperation = 'source-over'; break; }
+  }
+  c.globalAlpha = 1;
+}
+
+/* ---------- спрайты ---------- */
+const SP = {}, GL = {}, GLC = {};
+function sphere(h) {
+  if (SP[h]) return SP[h];
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  const g = x.createRadialGradient(23, 19, 3, 32, 32, 32);
+  g.addColorStop(0, `hsl(${h},100%,88%)`); g.addColorStop(.45, `hsl(${h},90%,58%)`); g.addColorStop(1, `hsl(${h},85%,30%)`);
+  x.fillStyle = g; x.beginPath(); x.arc(32, 32, 31, 0, 7); x.fill();
+  return SP[h] = c;
+}
+function glow(h) {
+  if (GL[h]) return GL[h];
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  const g = x.createRadialGradient(32, 32, 2, 32, 32, 32);
+  g.addColorStop(0, `hsla(${h},100%,65%,.9)`); g.addColorStop(1, `hsla(${h},100%,50%,0)`);
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  return GL[h] = c;
+}
+function glowC(hex) {
+  if (GLC[hex]) return GLC[hex];
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), [r, g0, b] = hex2rgb(hex);
+  const g = x.createRadialGradient(32, 32, 2, 32, 32, 32);
+  g.addColorStop(0, `rgba(${r},${g0},${b},.85)`); g.addColorStop(1, `rgba(${r},${g0},${b},0)`);
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  return GLC[hex] = c;
+}
+const SH = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  const g = x.createRadialGradient(32, 32, 4, 32, 32, 32);
+  g.addColorStop(0, 'rgba(0,0,0,.65)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64); return c;
+})();
+
+/* ---------- тело змея: сплошная трубка без «бусин» ----------
+   Тело рисуется линиями с круглыми концами в четыре прохода (контур → цвет → блик → отблеск).
+   Каждый проход идёт по всему телу целиком, поэтому на стыках нет швов, а цвет меняется плавно. */
+let VX0 = 0, VX1 = 0, VY0 = 0, VY1 = 0;
+/* толщина тела в точке i: голова чуть шире, тело ровное, хвост плавно сужается */
+function qW(r, i, n) {
+  const u = i / Math.max(1, n - 1);
+  let k = u < .5 ? 1 : 1 - .6 * Math.pow((u - .5) / .5, 1.5);
+  if (i < 3) k *= 1.08 - i * .025;
+  return r * k;
+}
+const GS = [], GE = [], GC = [], GW = [];
+function drawSnake(c, s, cull) {
+  const L = s.seg, r = rad(s), sk = s.sk, lut = sk.lut, lift = r * .25;
+  let n = L.length;
+  if (!n) return;
+  // новые сегменты при росте появляются стопкой в точке хвоста; совпадающие точки не рисуем —
+  // иначе у них нет направления и кончик хвоста превращается в «квадрат»
+  while (n > 1 && Math.abs(L[n - 1].x - L[n - 2].x) + Math.abs(L[n - 1].y - L[n - 2].y) < .5) n--;
+  const inV = p => !cull || (p.x > VX0 && p.x < VX1 && p.y > VY0 && p.y < VY1);
+  c.lineCap = 'butt'; c.lineJoin = 'round';
+  // язык высовывается раз в несколько секунд
+  const tph = (tNow + s.uid * 2.3) % 5.5, h0 = L[0];
+  if (tph < .45 && (!cull || (h0.x > VX0 && h0.x < VX1 && h0.y > VY0 && h0.y < VY1))) {
+    const ca0 = Math.cos(s.ang), sa0 = Math.sin(s.ang), ext = Math.sin(tph / .45 * Math.PI) * r * 1.05, wig = Math.sin(tNow * 40) * r * .08;
+    const bx = h0.x + ca0 * r * .7, by = h0.y - lift + sa0 * r * .7, tx = bx + ca0 * ext - sa0 * wig, ty = by + sa0 * ext + ca0 * wig;
+    c.strokeStyle = '#e8204a'; c.lineWidth = Math.max(1.2, r * .13); c.beginPath(); c.moveTo(bx, by); c.lineTo(tx, ty);
+    for (const d of [-1, 1]) { c.moveTo(tx, ty); c.lineTo(tx + ca0 * r * .28 - sa0 * d * r * .2, ty + sa0 * r * .28 + ca0 * d * r * .2); }
+    c.stroke();
+  }
+  const ow = Math.max(2.2, r * .22), solid = sk.mode === 'solid';
+  const scales = GFX && (r * cam.z * dpr > 11 || !cull);
+  /* Тело рисуется кусками по CH сегментов от хвоста к голове; каждый кусок — одна непрерывная линия
+     (контур → цвет → узор → блики) с градиентом цвета вдоль неё.
+     Поэтому там, где змей пересекает сам себя, часть ближе к голове лежит сверху со своим контуром,
+     а внутри куска нет стыков и полукруглых «чешуек». Кусок начинается с плоского края и чуть заходит
+     назад под предыдущий — это закрывает щель на изгибе. Скругляются только кончик хвоста и голова. */
+  const CH = 7;
+  let prevDrawn = false;
+  const nx = new Array(n), ny = new Array(n);
+  for (let i = 0; i < n; i++) {
+    // нормаль к телу в точке i (по соседям)
+    const A = L[Math.min(n - 1, i + 1)], B = L[Math.max(0, i - 1)];
+    let tx = B.x - A.x, ty = B.y - A.y; const d = Math.hypot(tx, ty);
+    if (d < .01) { nx[i] = i ? nx[i - 1] : -Math.sin(s.ang); ny[i] = i ? ny[i - 1] : Math.cos(s.ang); continue; }
+    tx /= d; ty /= d; nx[i] = -ty; ny[i] = tx;
+  }
+  for (let a = n - 1; a > 0 || (n === 1 && a === 0); a -= CH) {
+    const e = Math.max(0, a - CH);
+    let vis = false; for (let i = a; i >= e; i--) if (inV(L[i])) { vis = true; break; }
+    if (!vis) { prevDrawn = false; continue; }
+    const w = qW(r, Math.round((a + e) / 2), n), ext = a < n - 1 && prevDrawn, qa = qW(r, a, n);
+    // точка начала с нахлёстом назад под предыдущий кусок (kExt — в долях толщины)
+    // точки нахлёста назад вдоль тела (дальние — первыми); длина нахлёста kExt·толщины
+    const back = kExt => {
+      const out = []; if (!ext) return out;
+      let left = qa * kExt, i = a;
+      while (left > 0 && i < n - 1) {
+        const P = L[i], Q = L[i + 1], dx = Q.x - P.x, dy = Q.y - P.y, d = Math.hypot(dx, dy) || 1;
+        if (d >= left) { out.push([P.x + dx / d * left, P.y + dy / d * left, i + 1, i + left / d]); break; }
+        out.push([Q.x, Q.y, i + 1, i + 1]); left -= d; i++;
+      }
+      return out.reverse();
+    };
+    /* «трубка»: залитый контур тела куска с плавно меняющейся толщиной (wk·q + add) и смещением блика (ok, oyk) */
+    const tube = (wk, add, ok, oyk, kExt) => {
+      const pts = back(kExt);
+      for (let i = a; i >= e; i--) pts.push([L[i].x, L[i].y, i, i]);
+      c.beginPath();
+      for (let j = 0; j < pts.length; j++) { const [x, y, i, fi] = pts[j], q = qW(r, fi, n), hw = q * wk + add; c[j ? 'lineTo' : 'moveTo'](x + nx[i] * hw + q * ok, y + ny[i] * hw - lift + q * oyk); }
+      for (let j = pts.length - 1; j >= 0; j--) { const [x, y, i, fi] = pts[j], q = qW(r, fi, n), hw = q * wk + add; c.lineTo(x - nx[i] * hw + q * ok, y - ny[i] * hw - lift + q * oyk); }
+      c.closePath();
+      return pts;
+    };
+    // цвет: градиент вдоль хорды куска с остановками в каждой точке (у однотонных — просто цвет)
+    /* градиент начинается от начала нахлёста, и у точек нахлёста свой (дробный) цвет —
+       иначе нахлёст закрашен одним цветом и на стыке кусков видна ступенька */
+    const style = (cols, ox, oy, pts) => {
+      if (solid) return cols[0];
+      const sx = pts[0][0], sy = pts[0][1], ex = L[e].x - sx, ey = L[e].y - sy, len2 = ex * ex + ey * ey || 1;
+      const g = c.createLinearGradient(sx + ox, sy - lift + oy, L[e].x + ox, L[e].y - lift + oy);
+      let lastT = 0;
+      const stp = GFX ? 1 : Math.max(1, pts.length - 1);
+      for (let j = 0; j < pts.length; j += stp) {
+        const P = pts[j], tt = Math.max(lastT, Math.min(1, ((P[0] - sx) * ex + (P[1] - sy) * ey) / len2)); lastT = tt;
+        g.addColorStop(tt, cols[skIdx(sk, P[3], n)]);
+      }
+      if (!GFX) g.addColorStop(1, cols[skIdx(sk, e, n)]);
+      return g;
+    };
+    const fill = (cols, wk, add, ok, oyk, kExt) => { const pts = tube(wk, add, ok, oyk, kExt); c.fillStyle = style(cols, w * ok, w * oyk, pts); c.fill(); };
+    const tip = (i, cols, rr, ok, oyk) => { const q = qW(r, i, n); c.fillStyle = cols[skIdx(sk, i, n)]; c.beginPath(); c.arc(L[i].x + q * ok, L[i].y - lift + q * oyk, rr, 0, 7); c.fill(); };
+    const tailHere = a === n - 1, headHere = e === 0, qt = qW(r, n - 1, n), qh = qW(r, 0, n);
+    // контур (заходит назад меньше, чем тело: начало контура прячется под заливкой)
+    fill(lut.dark, 1, ow / 2, 0, 0, .25);
+    if (tailHere) tip(n - 1, lut.dark, qt + ow / 2, 0, 0);
+    if (headHere) tip(0, lut.dark, qh + ow / 2, 0, 0);
+    // цвет тела
+    fill(lut.body, 1, 0, 0, 0, .4);
+    if (tailHere) tip(n - 1, lut.body, qt, 0, 0);
+    if (headHere) tip(0, lut.body, qh, 0, 0);
+    // узор (точки): точка с индексом e рисуется следующим куском
+    if (sk.dots) {
+      c.fillStyle = sk.dots;
+      for (let i = Math.min(a, n - 2); i >= Math.max(e + 1, 1); i--) {
+        if (i < (sk.dper >> 1) + 1 || (i - (sk.dper >> 1) - 1) % sk.dper !== 0) continue;
+        const p = L[i], q0 = L[i - 1];
+        const dx = q0.x - p.x, dy = q0.y - p.y, dd = Math.hypot(dx, dy) || 1, side = ((i / sk.dper) | 0) % 2 ? 1 : -1, q = qW(r, i, n);
+        c.beginPath(); c.arc(p.x - dy / dd * q * .42 * side, p.y - lift + dx / dd * q * .42 * side, q * .28, 0, 7); c.fill();
+      }
+    }
+    // чешуя: дуги, выгнутые к хвосту
+    if (scales) {
+      c.beginPath();
+      for (let i = Math.min(a, n - 3); i >= Math.max(e + 1, 3); i--) {
+        if (i % 2 === 0) continue;
+        const p = L[i], pr = L[i - 1];
+        const q = qW(r, i, n), an = Math.atan2(p.y - pr.y, p.x - pr.x), cx = p.x - Math.cos(an) * q * .55, cy = p.y - lift - Math.sin(an) * q * .55;
+        c.moveTo(cx + Math.cos(an - .95) * q * .85, cy + Math.sin(an - .95) * q * .85); c.arc(cx, cy, q * .85, an - .95, an + .95);
+      }
+      c.strokeStyle = 'rgba(0,0,0,.1)'; c.lineWidth = Math.max(.8, r * .08); c.lineCap = 'round'; c.stroke(); c.lineCap = 'butt';
+    }
+    // блики (непрозрачные — цвет заранее смешан)
+    fill(lut.lite, .475, 0, -.12, -.38, 1.1);
+    if (tailHere) tip(n - 1, lut.lite, qt * .475, -.12, -.38);
+    if (headHere) tip(0, lut.lite, qh * .475, -.12, -.38);
+    fill(lut.spec, .15, 0, -.18, -.56, 1.4);
+    if (headHere) tip(0, lut.spec, qh * .15, -.18, -.56);
+    prevDrawn = true;
+    if (n === 1) break;
+  }
+  // голова
+  const h = L[0];
+  if (cull && (h.x < VX0 || h.x > VX1 || h.y < VY0 || h.y > VY1)) return;
+  const ca = Math.cos(s.ang), sa = Math.sin(s.ang), eyes = [], er = r * .36;
+  const lk = s.want !== undefined ? s.want : s.ang, lx = Math.cos(lk) * r * .13, ly = Math.sin(lk) * r * .13;
+  const blink = (tNow + s.uid * 1.37) % 4.2 < .13;
+  for (const d of [-1, 1]) {
+    const ex = h.x + ca * r * .4 - sa * d * r * .5, ey = h.y + sa * r * .4 + ca * d * r * .5 - lift;
+    eyes.push([ex, ey]);
+    c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.arc(ex + er * .08, ey + er * .12, er * 1.12, 0, 7); c.fill();
+    if (blink) {
+      c.fillStyle = lut.body[skIdx(sk, 0, n)]; c.beginPath(); c.arc(ex, ey, er, 0, 7); c.fill();
+      c.strokeStyle = '#101020'; c.lineWidth = Math.max(1, r * .1); c.beginPath(); c.moveTo(ex - er * .75, ey); c.lineTo(ex + er * .75, ey); c.stroke();
+      continue;
+    }
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(ex, ey, er, 0, 7); c.fill();
+    c.fillStyle = '#101020'; c.beginPath(); c.arc(ex + lx, ey + ly, r * .19, 0, 7); c.fill();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(ex + lx - r * .07, ey + ly - r * .08, r * .065, 0, 7); c.fill();
+  }
+  if (s.face) drawFace(c, s.face, s, h.x, h.y - lift, r, eyes, ca, sa);
+  if (s.hat) drawHat(c, s.hat, s, h.x, h.y - lift - r * .95, r * 1.25);
+}
+/* ---------- тени ----------
+   Все тени рисуются сплошным чёрным в отдельный слой пониженного разрешения, слой размывается
+   и один раз накладывается на сцену с прозрачностью. Поэтому тень — одно непрерывное пятно:
+   без кругов, разрывов и тёмных мест на пересечениях. Свет падает слева сверху. */
+const SHL = document.createElement('canvas'), shx = SHL.getContext('2d');
+const SHB = document.createElement('canvas'), shb = SHB.getContext('2d');
+const BLUR_OK = (() => { try { shb.filter = 'blur(2px)'; const ok = shb.filter === 'blur(2px)'; shb.filter = 'none'; return ok; } catch (e) { return false; } })();
+const SHK = .3, SH_A = .6;
+/* ---------- свечение скинов ----------
+   Как и тени: светящаяся полоса вдоль всего тела рисуется в отдельный слой одним непрерывным путём
+   (широкий слабый проход + узкий яркий), слой размывается и добавляется к сцене режимом «lighter».
+   Нет отдельных кругов — свечение ровное и мягкое. */
+const GLL = document.createElement('canvas'), glx = GLL.getContext('2d');
+const GLB = document.createElement('canvas'), glb = GLB.getContext('2d');
+const GLK = .4, GL_A = .7;
+let gbX0 = 0, gbY0 = 0, gbX1 = 0, gbY1 = 0;
+function glowStroke(c, s, cull) {
+  const L = s.seg, n = L.length, r = rad(s), lift = r * .25;
+  if (cull) {
+    let vis = false;
+    for (let k = 0; k < n; k += 2) {
+      const p = L[k]; if (!(p.x > VX0 - 80 && p.x < VX1 + 80 && p.y > VY0 - 80 && p.y < VY1 + 80)) continue;
+      vis = true; const m = r * 3.2 + 24;
+      if (p.x - m < gbX0) gbX0 = p.x - m; if (p.x + m > gbX1) gbX1 = p.x + m; if (p.y - m < gbY0) gbY0 = p.y - m; if (p.y + m > gbY1) gbY1 = p.y + m;
+    }
+    if (!vis) return;
+  }
+  c.lineCap = c.lineJoin = 'round'; c.strokeStyle = s.sk.glow;
+  c.beginPath(); c.moveTo(L[n - 1].x, L[n - 1].y - lift);
+  for (let i = n - 2; i >= 0; i--) c.lineTo(L[i].x, L[i].y - lift);
+  if (n === 1) c.lineTo(L[0].x + .01, L[0].y - lift);
+  c.globalAlpha = .38; c.lineWidth = r * 5.2; c.stroke();
+  c.globalAlpha = .75; c.lineWidth = r * 2.9; c.stroke();
+  c.globalAlpha = 1;
+}
+function glowPass(live) {
+  let any = false; for (const s of live) if (s.sk.glow) { any = true; break; }
+  if (!any) return;
+  const z = cam.z, w = GLL.width, h = GLL.height;
+  glx.setTransform(1, 0, 0, 1, 0, 0); glx.clearRect(0, 0, w, h);
+  glx.setTransform(z * GLK, 0, 0, z * GLK, (W / 2 - cam.x * z) * GLK, (H / 2 - cam.y * z) * GLK);
+  gbX0 = gbY0 = 1e9; gbX1 = gbY1 = -1e9;
+  for (const s of live) if (s.sk.glow) glowStroke(glx, s, true);
+  if (gbX1 < gbX0) return;
+  // накладываем только область, где есть свечение (в пикселях слоя)
+  const pad = 14; // запас в пикселях слоя: размытие расходится дальше самой полосы
+  const bx0 = Math.max(0, Math.floor(((gbX0 - cam.x) * z + W / 2) * GLK) - pad), by0 = Math.max(0, Math.floor(((gbY0 - cam.y) * z + H / 2) * GLK) - pad);
+  const bx1 = Math.min(w, Math.ceil(((gbX1 - cam.x) * z + W / 2) * GLK) + pad), by1 = Math.min(h, Math.ceil(((gbY1 - cam.y) * z + H / 2) * GLK) + pad);
+  if (bx1 <= bx0 || by1 <= by0) return;
+  let src = GLL;
+  // размываем только область, где есть свечение, а не весь слой
+  if (BLUR_OK) { const bw = bx1 - bx0, bh = by1 - by0; glb.setTransform(1, 0, 0, 1, 0, 0); glb.clearRect(bx0, by0, bw, bh); glb.filter = `blur(${GFX ? 4 : 2}px)`; glb.drawImage(GLL, bx0, by0, bw, bh, bx0, by0, bw, bh); glb.filter = 'none'; src = GLB; }
+  ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = GL_A;
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(src, bx0, by0, bx1 - bx0, by1 - by0, bx0 / GLK, by0 / GLK, (bx1 - bx0) / GLK, (by1 - by0) / GLK); ctx.restore();
+}
+function shadowSnake(c, s, cull) {
+  const L = s.seg, r = rad(s), n = L.length, ox = r * .6, oy = r * .9;
+  if (cull) { let vis = false; for (let k = 0; k < n; k += 4) { const p = L[k]; if (p.x > VX0 && p.x < VX1 && p.y > VY0 && p.y < VY1) { vis = true; break; } } if (!vis) return; }
+  c.lineCap = c.lineJoin = 'round';
+  let i = n - 1;
+  while (i > 0) {
+    const q = qW(r, i, n), wb = Math.round(q / r * 12);
+    c.beginPath(); c.moveTo(L[i].x + ox, L[i].y + oy);
+    let j = i - 1;
+    for (; j >= 0; j--) { c.lineTo(L[j].x + ox, L[j].y + oy); if (Math.round(qW(r, j, n) / r * 12) !== wb) break; }
+    // мягкий край тени без фильтра размытия: широкий полупрозрачный контур + основной
+    c.globalAlpha = .45; c.lineWidth = q * 2.5; c.stroke(); c.globalAlpha = 1; c.lineWidth = q * 1.75; c.stroke();
+    i = Math.max(0, j);
+    if (j < 0) break;
+  }
+}
+function shadowObst(c, ob) {
+  const st = MP.st || 'pillar';
+  if (st === 'pool') return;
+  c.beginPath(); c.ellipse(ob.x + ob.r * .35, ob.y + ob.r * .35, ob.r * 1.12, ob.r * .95, 0, 0, 7); c.fill();
+}
+/* собрать слой теней для текущего кадра и наложить на ctx (в экранных координатах) */
+function shadowPass() {
+  const z = cam.z, w = SHL.width, h = SHL.height;
+  shx.setTransform(1, 0, 0, 1, 0, 0); shx.clearRect(0, 0, w, h);
+  shx.setTransform(z * SHK, 0, 0, z * SHK, (W / 2 - cam.x * z) * SHK, (H / 2 - cam.y * z) * SHK);
+  shx.fillStyle = shx.strokeStyle = '#000';
+  // тени всей еды — одним контуром и одной заливкой (раньше заливка на каждый шарик)
+  shx.beginPath();
+  for (const f of foods) {
+    if (f.x < VX0 || f.x > VX1 || f.y < VY0 || f.y > VY1) continue;
+    const r = 4 + f.v * 1.6, bob = Math.sin(tNow * 3 + f.ph), cx = f.x + r * .45, cy = f.y + r * .85, rx = r * (.95 - bob * .08);
+    shx.moveTo(cx + rx, cy); shx.ellipse(cx, cy, rx, r * (.5 - bob * .05), 0, 0, 6.2832);
+  }
+  shx.fill();
+  for (const ob of obst) if (!(ob.x + ob.r * 1.6 < VX0 || ob.x - ob.r > VX1 || ob.y + ob.r * 1.6 < VY0 || ob.y - ob.r > VY1)) shadowObst(shx, ob);
+  for (const s of snakes) if (s.alive) shadowSnake(shx, s, true);
+  let src = SHL;
+  // без фильтра размытия (на видеокарте он очень дорогой): мягкость даёт растягивание слоя пониженного разрешения
+  ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = SH_A; ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(src, 0, 0, w, h, 0, 0, w / SHK, h / SHK); ctx.restore();
+}
+
+/* ---------- фактура земли, пылинки и виньетка ---------- */
+let groundPat = null, groundFor = '', vignette = null, vigFor = '';
+function seeded(seed) { let x = seed % 2147483647 || 1; return () => (x = x * 16807 % 2147483647) / 2147483647; }
+function ground() {
+  if (groundFor === MP.id && groundPat) return groundPat;
+  const S = 384, WRAP9 = [[0, 0], [S, 0], [-S, 0], [0, S], [0, -S], [S, S], [S, -S], [-S, S], [-S, -S]], c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), R = seeded(MP.size + MP.id.length * 97);
+  // крупные мягкие пятна
+  for (let i = 0; i < 14; i++) {
+    const px = R() * S, py = R() * S, rr = 30 + R() * 70, light = R() < .5;
+    // переносим через края плитки во все стороны, включая углы — иначе у угла пятно обрезается прямоугольником
+    for (const [dx, dy] of WRAP9) {
+      const g = x.createRadialGradient(px + dx, py + dy, 0, px + dx, py + dy, rr);
+      g.addColorStop(0, light ? 'rgba(255,255,255,.045)' : 'rgba(0,0,0,.09)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      x.fillStyle = g; x.fillRect(px + dx - rr, py + dy - rr, rr * 2, rr * 2);
+    }
+  }
+  // мелкая зернистость и камешки с бликом
+  for (let i = 0; i < 520; i++) { x.fillStyle = R() < .5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.12)'; x.fillRect(R() * S, R() * S, 1 + R() * 1.6, 1 + R() * 1.6); }
+  for (let i = 0; i < 26; i++) {
+    const px0 = R() * S, py0 = R() * S, rr = 1.5 + R() * 3;
+    for (const [dx, dy] of WRAP9) {
+      const px = px0 + dx, py = py0 + dy;
+      if (px < -10 || py < -10 || px > S + 10 || py > S + 10) continue;
+      x.fillStyle = 'rgba(0,0,0,.22)'; x.beginPath(); x.ellipse(px + rr * .4, py + rr * .5, rr, rr * .7, 0, 0, 7); x.fill();
+      x.fillStyle = 'rgba(255,255,255,.045)'; x.beginPath(); x.arc(px, py, rr, 0, 7); x.fill();
+      x.fillStyle = 'rgba(255,255,255,.09)'; x.beginPath(); x.arc(px - rr * .35, py - rr * .35, rr * .35, 0, 7); x.fill();
+    }
+  }
+  groundFor = MP.id; return groundPat = ctx.createPattern(c, 'repeat');
+}
+const motes = [];
+function drawMotes(c) {
+  if (!GFX) return;
+  const vw = VX1 - VX0, vh = VY1 - VY0;
+  while (motes.length < 40) motes.push({x: VX0 + rnd(vw), y: VY0 + rnd(vh), ph: rnd(6), sz: .8 + rnd(1.8), sp: 6 + rnd(10)});
+  c.fillStyle = '#ffffff';
+  for (const m of motes) {
+    m.x += Math.cos(m.ph + tNow * .3) * m.sp * .016; m.y += (Math.sin(m.ph + tNow * .25) * .5 - .3) * m.sp * .016;
+    if (m.x < VX0) m.x += vw; else if (m.x > VX1) m.x -= vw;
+    if (m.y < VY0) m.y += vh; else if (m.y > VY1) m.y -= vh;
+    if (!inArena(m.x, m.y, 0)) continue;   // пылинки только над ареной
+    c.globalAlpha = .06 + .1 * (.5 + .5 * Math.sin(tNow * 1.5 + m.ph));
+    c.beginPath(); c.arc(m.x, m.y, m.sz, 0, 7); c.fill();
+  }
+  c.globalAlpha = 1;
+}
+/* фон (градиент карты + фактура + сетка) кэшируется плитками 400×400 мира.
+   Нужные плитки готовы заранее (дорисовываются по 1–2 за кадр с запасом вокруг экрана), а при смене масштаба
+   старые плитки просто растягиваются, пока не перерисуются новые. Больших перерисовок, а с ними рывков, нет. */
+let bgKey = '', bgOrder = 0;
+const BGT = new Map(), TS = 400, TM = 2;
+function bgLevel() { const want = Math.max(.25, Math.min(1.5, cam.z * dpr * .8)); return Math.pow(2, Math.round(Math.log2(want) * 3) / 3); }
+function renderTile(tx, ty, ps, old) {
+  const px = Math.ceil((TS + 2 * TM) * ps), cvT = old && old.width === px ? old : document.createElement('canvas');
+  if (cvT.width !== px) { cvT.width = cvT.height = px; }
+  const c = cvT.getContext('2d'), ox = tx * TS - TM, oy = ty * TS - TM, sz = TS + 2 * TM;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, px, px);
+  c.setTransform(ps, 0, 0, ps, -ox * ps, -oy * ps);
+  const x0 = Math.max(0, ox), y0 = Math.max(0, oy), x1 = Math.min(WS, ox + sz), y1 = Math.min(WS, oy + sz);
+  if (x1 <= x0 || y1 <= y0) return cvT;
+  c.save();
+  if (MP.round) { c.beginPath(); c.arc(WS / 2, WS / 2, WS / 2, 0, 7); c.clip(); }
+  const g = c.createRadialGradient(WS / 2, WS / 2, 200, WS / 2, WS / 2, WS * .75);
+  g.addColorStop(0, MP.bg[0]); g.addColorStop(1, MP.bg[1]);
+  c.fillStyle = g; c.fillRect(x0, y0, x1 - x0, y1 - y0);
+  c.fillStyle = ground(); c.fillRect(x0, y0, x1 - x0, y1 - y0);
+  c.strokeStyle = MP.grid; c.lineWidth = 2; c.beginPath();
+  for (let x = Math.ceil(x0 / 120) * 120; x <= x1; x += 120) { c.moveTo(x, y0); c.lineTo(x, y1); }
+  for (let y = Math.ceil(y0 / 120) * 120; y <= y1; y += 120) { c.moveTo(x0, y); c.lineTo(x1, y); }
+  c.stroke(); c.restore();
+  return cvT;
+}
+function drawGround() {
+  const key = MP.id + ':' + WS;
+  if (bgKey !== key) { bgKey = key; BGT.clear(); }
+  const z = cam.z, hw = W / z / 2, hh = H / z / 2, lv = bgLevel(), nT = Math.ceil(WS / TS);
+  const vx0 = Math.floor((cam.x - hw) / TS), vx1 = Math.floor((cam.x + hw) / TS), vy0 = Math.floor((cam.y - hh) / TS), vy1 = Math.floor((cam.y + hh) / TS);
+  let budget = 2;
+  // видимые плитки: рисуем; отсутствующую дорисовываем сразу, устаревшую по масштабу — в пределах бюджета
+  for (let ty = Math.max(0, vy0); ty <= Math.min(nT - 1, vy1); ty++) for (let tx = Math.max(0, vx0); tx <= Math.min(nT - 1, vx1); tx++) {
+    const k = tx + ',' + ty; let e = BGT.get(k);
+    if (!e) { e = {lv, cv: renderTile(tx, ty, lv)}; BGT.set(k, e); budget--; }
+    else if (e.lv !== lv && budget > 0) { e.cv = renderTile(tx, ty, lv, e.cv); e.lv = lv; budget--; }
+    e.used = ++bgOrder;
+    ctx.drawImage(e.cv, tx * TS - TM, ty * TS - TM, TS + 2 * TM, TS + 2 * TM);
+  }
+  // запас вокруг экрана: готовим заранее, не больше бюджета
+  for (let ty = Math.max(0, vy0 - 1); ty <= Math.min(nT - 1, vy1 + 1) && budget > 0; ty++) for (let tx = Math.max(0, vx0 - 1); tx <= Math.min(nT - 1, vx1 + 1) && budget > 0; tx++) {
+    const k = tx + ',' + ty, e = BGT.get(k);
+    if (!e) { BGT.set(k, {lv, cv: renderTile(tx, ty, lv), used: ++bgOrder}); budget--; }
+    else if (e.lv !== lv) { e.cv = renderTile(tx, ty, lv, e.cv); e.lv = lv; budget--; }
+  }
+  // ограничение памяти: выбрасываем давно не нужные плитки
+  if (BGT.size > 48) {
+    const arr = [...BGT.entries()].sort((a, b) => a[1].used - b[1].used);
+    for (let i = 0; i < arr.length - 40; i++) BGT.delete(arr[i][0]);
+  }
+}
+/* виньетка: маленькая заготовка, растянутая на экран */
+const VGC = document.createElement('canvas');
+function drawVignette() {
+  if (!GFX) return;
+  const key = W + 'x' + H;
+  if (vigFor !== key) {
+    vigFor = key; VGC.width = 160; VGC.height = Math.max(40, Math.round(160 * H / W));
+    const x = VGC.getContext('2d'), w = VGC.width, h = VGC.height, R = Math.hypot(w, h) / 2;
+    const g = x.createRadialGradient(w / 2, h / 2, R * .45, w / 2, h / 2, R * 1.05);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,10,.5)');
+    x.clearRect(0, 0, w, h); x.fillStyle = g; x.fillRect(0, 0, w, h);
+  }
+  ctx.drawImage(VGC, 0, 0, W, H);
+}
+
+/* ---------- аксессуары ---------- */
+function drawHat(c, id, s, x, y, u) {
+  c.lineJoin = 'round'; c.lineWidth = Math.max(1, u * .1);
+  const fwd = Math.cos(s.ang) >= 0 ? 1 : -1;
+  switch (id) {
+    case 'cap':
+      c.fillStyle = '#e8343c'; c.strokeStyle = '#5a0c10';
+      c.beginPath(); c.ellipse(x, y + u * .2, u * .75, u * .62, 0, Math.PI, 0); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#b81f27'; c.beginPath(); c.ellipse(x + fwd * u * .72, y + u * .18, u * .55, u * .17, 0, 0, 7); c.fill(); c.stroke();
+      c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y - u * .42, u * .11, 0, 7); c.fill(); break;
+    case 'flower':
+      for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 + tNow * .5; c.fillStyle = '#ff7ac8'; c.strokeStyle = '#8a1a55'; c.beginPath(); c.arc(x + u * .35 + Math.cos(a) * u * .3, y + Math.sin(a) * u * .3, u * .25, 0, 7); c.fill(); c.stroke(); }
+      c.fillStyle = '#ffe14d'; c.beginPath(); c.arc(x + u * .35, y, u * .2, 0, 7); c.fill(); break;
+    case 'party': {
+      c.save(); c.beginPath(); c.moveTo(x - u * .58, y + u * .2); c.lineTo(x, y - u * 1.55); c.lineTo(x + u * .58, y + u * .2); c.closePath();
+      c.fillStyle = '#ff4fa0'; c.fill(); c.clip(); c.strokeStyle = '#3dd8ff'; c.lineWidth = u * .2;
+      for (let k = -2; k < 3; k++) { c.beginPath(); c.moveTo(x - u, y + k * u * .5); c.lineTo(x + u, y + k * u * .5 - u * .5); c.stroke(); }
+      c.restore(); c.strokeStyle = '#5a0c35'; c.lineWidth = Math.max(1, u * .08); c.beginPath(); c.moveTo(x - u * .58, y + u * .2); c.lineTo(x, y - u * 1.55); c.lineTo(x + u * .58, y + u * .2); c.closePath(); c.stroke();
+      c.fillStyle = '#ffe14d'; c.beginPath(); c.arc(x, y - u * 1.6, u * .22, 0, 7); c.fill(); break; }
+    case 'bunny':
+      for (const d of [-1, 1]) {
+        c.save(); c.translate(x + d * u * .35, y - u * .55); c.rotate(d * .22);
+        c.fillStyle = '#f4f4f8'; c.strokeStyle = '#6a6a7a'; c.beginPath(); c.ellipse(0, -u * .35, u * .26, u * .78, 0, 0, 7); c.fill(); c.stroke();
+        c.fillStyle = '#ffa8c8'; c.beginPath(); c.ellipse(0, -u * .3, u * .12, u * .55, 0, 0, 7); c.fill(); c.restore();
+      } break;
+    case 'antenna':
+      c.strokeStyle = '#222'; c.lineWidth = Math.max(1.2, u * .1);
+      for (const d of [-1, 1]) {
+        const sw = Math.sin(tNow * 5 + d) * u * .15, tx = x + d * u * .55 + sw, ty = y - u * 1.15;
+        c.beginPath(); c.moveTo(x + d * u * .25, y + u * .1); c.quadraticCurveTo(x + d * u * .45, y - u * .5, tx, ty); c.stroke();
+        c.fillStyle = '#9dff3d'; c.beginPath(); c.arc(tx, ty, u * .22, 0, 7); c.fill(); c.stroke();
+      } break;
+    case 'santa':
+      c.fillStyle = '#e02434'; c.strokeStyle = '#5a0a10';
+      c.beginPath(); c.moveTo(x - u * .72, y + u * .15); c.quadraticCurveTo(x - u * .15, y - u * 1.35, x + fwd * u * .95, y - u * .7); c.lineTo(x + u * .72, y + u * .15); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#fff'; c.beginPath(); c.ellipse(x, y + u * .17, u * .85, u * .24, 0, 0, 7); c.fill();
+      c.beginPath(); c.arc(x + fwd * u * .98, y - u * .66, u * .22, 0, 7); c.fill(); break;
+    case 'tophat':
+      c.fillStyle = '#1a1a22'; c.strokeStyle = '#000';
+      c.beginPath(); c.ellipse(x, y + u * .15, u * 1.0, u * .26, 0, 0, 7); c.fill();
+      c.fillRect(x - u * .6, y - u * 1.25, u * 1.2, u * 1.4);
+      c.fillStyle = '#d0213a'; c.fillRect(x - u * .6, y - u * .22, u * 1.2, u * .25);
+      c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(x - u * .45, y - u * 1.15, u * .14, u * .85); break;
+    case 'horns':
+      for (const d of [-1, 1]) {
+        c.fillStyle = '#a66bff'; c.strokeStyle = '#2a0a5a';
+        c.beginPath(); c.moveTo(x + d * u * .62, y + u * .25); c.quadraticCurveTo(x + d * u * 1.15, y - u * .35, x + d * u * .9, y - u * 1.0);
+        c.quadraticCurveTo(x + d * u * .65, y - u * .35, x + d * u * .2, y + u * .2); c.closePath(); c.fill(); c.stroke();
+      } break;
+    case 'wizard':
+      c.fillStyle = '#5a2bd6'; c.strokeStyle = '#1f0a5a';
+      c.beginPath(); c.ellipse(x, y + u * .17, u * 1.0, u * .24, 0, 0, 7); c.fill(); c.stroke();
+      c.beginPath(); c.moveTo(x - u * .65, y + u * .12); c.quadraticCurveTo(x + fwd * u * .1, y - u * .9, x + fwd * u * .35, y - u * 1.9); c.lineTo(x + u * .65, y + u * .12); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#ffe14d'; star(c, x - u * .15, y - u * .4, u * .2, 5); c.fill(); star(c, x + fwd * u * .2, y - u * 1.05, u * .14, 5); c.fill(); break;
+    case 'halo': {
+      const cy = y - u * .45, rx = u * .85, ry = u * .26;
+      c.strokeStyle = 'rgba(120,220,255,.55)'; c.lineWidth = u * .08; c.beginPath(); c.ellipse(x, cy, rx, ry, 0, 0, 7); c.stroke();
+      for (let i = 0; i < 3; i++) {
+        const a = tNow * 2.2 + i * Math.PI * 2 / 3, sx = x + Math.cos(a) * rx, sy = cy + Math.sin(a) * ry;
+        c.fillStyle = ['#ffe14d', '#5cffd0', '#ff7ac8'][i]; c.strokeStyle = '#1a1a3a'; c.lineWidth = Math.max(.8, u * .05);
+        star(c, sx, sy, u * .24, 5); c.fill(); c.stroke();
+      }
+      break; }
+    case 'viking':
+      for (const d of [-1, 1]) {
+        c.fillStyle = '#f2ead8'; c.strokeStyle = '#6b5a3a';
+        c.beginPath(); c.moveTo(x + d * u * .6, y); c.quadraticCurveTo(x + d * u * 1.3, y - u * .2, x + d * u * 1.15, y - u * 1.05);
+        c.quadraticCurveTo(x + d * u * .95, y - u * .45, x + d * u * .5, y - u * .35); c.closePath(); c.fill(); c.stroke();
+      }
+      c.fillStyle = '#9aa3b5'; c.strokeStyle = '#3a4050'; c.beginPath(); c.arc(x, y + u * .25, u * .78, Math.PI, 0); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#c8a24a'; c.fillRect(x - u * .78, y + u * .1, u * 1.56, u * .18);
+      c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(x - u * .25, y - u * .2, u * .16, 0, 7); c.fill(); break;
+    case 'leaf':
+      c.strokeStyle = '#2f6b1a'; c.lineWidth = Math.max(1, u * .1); c.beginPath(); c.moveTo(x, y + u * .2); c.quadraticCurveTo(x + u * .05, y - u * .2, x + u * .2, y - u * .35); c.stroke();
+      c.save(); c.translate(x + u * .2, y - u * .35); c.rotate(-.6 + Math.sin(tNow * 3) * .12);
+      c.fillStyle = '#5fd94a'; c.beginPath(); c.ellipse(u * .4, 0, u * .45, u * .22, 0, 0, 7); c.fill(); c.stroke();
+      c.beginPath(); c.moveTo(0, 0); c.lineTo(u * .8, 0); c.stroke(); c.restore(); break;
+    case 'chef':
+      c.fillStyle = '#ffffff'; c.strokeStyle = '#8a8fa8';
+      for (const [dx, dy, rr] of [[-.42, -.55, .38], [.42, -.55, .38], [0, -.85, .45]]) { c.beginPath(); c.arc(x + dx * u, y + dy * u, rr * u, 0, 7); c.fill(); c.stroke(); }
+      c.beginPath(); c.rect(x - u * .62, y - u * .55, u * 1.24, u * .72); c.fill(); c.stroke();
+      c.fillStyle = '#e8ebf5'; c.fillRect(x - u * .6, y - u * .1, u * 1.2, u * .2); break;
+    case 'headph':
+      c.strokeStyle = '#2a2a3a'; c.lineWidth = u * .18; c.beginPath(); c.arc(x, y + u * .4, u * .85, Math.PI * 1.08, Math.PI * 1.92); c.stroke();
+      for (const d of [-1, 1]) {
+        c.fillStyle = '#2a2a3a'; c.beginPath(); c.ellipse(x + d * u * .85, y + u * .55, u * .24, u * .36, 0, 0, 7); c.fill();
+        c.fillStyle = '#ff4fa0'; c.beginPath(); c.ellipse(x + d * u * .9, y + u * .55, u * .12, u * .24, 0, 0, 7); c.fill();
+      } break;
+    case 'propeller': {
+      c.fillStyle = '#3d7bff'; c.strokeStyle = '#102a6a';
+      c.beginPath(); c.ellipse(x, y + u * .2, u * .72, u * .6, 0, Math.PI, 0); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#ffd23f'; c.beginPath(); c.moveTo(x, y + u * .2); c.lineTo(x - u * .72, y + u * .2); c.arc(x, y + u * .2, u * .72, Math.PI, Math.PI * 1.33); c.closePath(); c.fill();
+      c.strokeStyle = '#333'; c.lineWidth = Math.max(1, u * .08); c.beginPath(); c.moveTo(x, y - u * .4); c.lineTo(x, y - u * .75); c.stroke();
+      const sp = Math.cos(tNow * 25);
+      c.fillStyle = '#ff3d4a'; c.beginPath(); c.ellipse(x, y - u * .78, u * .85 * Math.abs(sp) + u * .06, u * .1, 0, 0, 7); c.fill();
+      c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y - u * .78, u * .08, 0, 7); c.fill(); break; }
+    case 'crown': {
+      const g = c.createLinearGradient(x, y - u, x, y + u * .3); g.addColorStop(0, '#fff3a0'); g.addColorStop(1, '#e0a000');
+      c.fillStyle = g; c.strokeStyle = '#7a4b00';
+      c.beginPath(); c.moveTo(x - u * .8, y + u * .25); c.lineTo(x - u * .85, y - u * .55); c.lineTo(x - u * .42, y - u * .12); c.lineTo(x, y - u * .85);
+      c.lineTo(x + u * .42, y - u * .12); c.lineTo(x + u * .85, y - u * .55); c.lineTo(x + u * .8, y + u * .25); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#ff2d55'; c.beginPath(); c.arc(x, y + u * .02, u * .14, 0, 7); c.fill();
+      c.fillStyle = '#3dd8ff'; for (const d of [-1, 1]) { c.beginPath(); c.arc(x + d * u * .48, y + u * .08, u * .1, 0, 7); c.fill(); }
+      break; }
+  }
+}
+function drawFace(c, id, s, hx, hy, r, eyes, ca, sa) {
+  const er = r * .36, [e1, e2] = eyes;
+  c.lineCap = 'round';
+  switch (id) {
+    case 'glasses':
+      c.strokeStyle = '#141420'; c.lineWidth = Math.max(1.2, r * .12);
+      for (const e of eyes) { c.beginPath(); c.arc(e[0], e[1], er * 1.3, 0, 7); c.stroke(); }
+      c.beginPath(); c.moveTo((e1[0] * 2 + e2[0]) / 3, (e1[1] * 2 + e2[1]) / 3); c.lineTo((e1[0] + e2[0] * 2) / 3, (e1[1] + e2[1] * 2) / 3); c.stroke(); break;
+    case 'shades':
+      c.fillStyle = 'rgba(12,12,22,.96)'; c.strokeStyle = '#000'; c.lineWidth = Math.max(1.2, r * .12);
+      for (const e of eyes) { c.beginPath(); c.arc(e[0], e[1], er * 1.35, 0, 7); c.fill(); }
+      c.beginPath(); c.moveTo(e1[0], e1[1]); c.lineTo(e2[0], e2[1]); c.stroke();
+      c.fillStyle = 'rgba(255,255,255,.8)'; for (const e of eyes) { c.beginPath(); c.arc(e[0] - er * .45, e[1] - er * .45, er * .28, 0, 7); c.fill(); } break;
+    case 'hearts':
+      for (const e of eyes) { c.fillStyle = '#ff2d6f'; c.strokeStyle = '#5a0020'; c.lineWidth = Math.max(1, r * .08); heart(c, e[0], e[1] + er * .3, er * 1.35); c.fill(); c.stroke(); }
+      c.strokeStyle = '#5a0020'; c.beginPath(); c.moveTo(e1[0], e1[1]); c.lineTo(e2[0], e2[1]); c.stroke(); break;
+    case 'monocle':
+      c.strokeStyle = '#ffd23f'; c.lineWidth = Math.max(1.2, r * .11); c.beginPath(); c.arc(e2[0], e2[1], er * 1.35, 0, 7); c.stroke();
+      c.lineWidth = Math.max(.8, r * .05); c.beginPath(); c.moveTo(e2[0], e2[1] + er * 1.35); c.quadraticCurveTo(hx - ca * r * .4, hy + r * .9, hx - ca * r * .9, hy + r * .4); c.stroke(); break;
+    case 'patch':
+      c.strokeStyle = '#111'; c.lineWidth = Math.max(1, r * .1);
+      c.beginPath(); c.moveTo(e1[0] + ca * r * .6 + sa * r * .2, e1[1] + sa * r * .6 - ca * r * .2); c.lineTo(hx - ca * r * .8 + sa * r * .6, hy - sa * r * .8 - ca * r * .6); c.stroke();
+      c.fillStyle = '#111'; c.beginPath(); c.arc(e1[0], e1[1], er * 1.3, 0, 7); c.fill(); break;
+    case 'mustache': {
+      c.save(); c.translate(hx + ca * r * .8, hy + sa * r * .8); c.rotate(s.ang + Math.PI / 2); c.fillStyle = '#2a1808'; c.strokeStyle = '#000'; c.lineWidth = Math.max(.8, r * .06);
+      for (const d of [-1, 1]) { c.beginPath(); c.ellipse(d * r * .4, 0, r * .46, r * .19, d * .4, 0, 7); c.fill(); c.stroke(); }
+      c.restore(); break; }
+    case 'visor':
+      c.save(); c.shadowColor = '#00f0ff'; c.shadowBlur = r * .8; c.strokeStyle = 'rgba(0,230,255,.92)'; c.lineWidth = er * 2.3;
+      c.beginPath(); c.moveTo(e1[0], e1[1]); c.lineTo(e2[0], e2[1]); c.stroke(); c.restore();
+      c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = er * .45; c.beginPath(); c.moveTo(e1[0], e1[1] - er * .3); c.lineTo(e2[0], e2[1] - er * .3); c.stroke(); break;
+    case 'freckles':
+      c.fillStyle = 'rgba(140,70,30,.8)';
+      for (const e of eyes) { const dx = e[0] - hx, dy = e[1] - hy; for (let k = 0; k < 3; k++) { c.beginPath(); c.arc(e[0] + dx * .5 - ca * r * (.25 + k * .12) + (k - 1) * sa * r * .1, e[1] + dy * .5 - sa * r * (.25 + k * .12) - (k - 1) * ca * r * .1 + r * .15, r * .055, 0, 7); c.fill(); } } break;
+    case 'mask':
+      c.strokeStyle = '#6a2bd6'; c.lineWidth = er * 2.5; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(e1[0] - (e2[0] - e1[0]) * .35, e1[1] - (e2[1] - e1[1]) * .35); c.lineTo(e2[0] + (e2[0] - e1[0]) * .35, e2[1] + (e2[1] - e1[1]) * .35); c.stroke();
+      for (const e of eyes) { c.fillStyle = '#fff'; c.beginPath(); c.arc(e[0], e[1], er * .75, 0, 7); c.fill(); c.fillStyle = '#101020'; c.beginPath(); c.arc(e[0] + ca * r * .1, e[1] + sa * r * .1, r * .15, 0, 7); c.fill(); } break;
+    case 'starglass':
+      for (const e of eyes) { c.fillStyle = '#ffd23f'; c.strokeStyle = '#7a4b00'; c.lineWidth = Math.max(1, r * .07); star(c, e[0], e[1], er * 1.7, 5); c.fill(); c.stroke();
+        c.fillStyle = 'rgba(40,20,80,.9)'; c.beginPath(); c.arc(e[0], e[1], er * .6, 0, 7); c.fill(); }
+      c.strokeStyle = '#7a4b00'; c.beginPath(); c.moveTo(e1[0], e1[1]); c.lineTo(e2[0], e2[1]); c.stroke(); break;
+    case 'blush':
+      c.fillStyle = 'rgba(255,90,140,.6)';
+      for (const e of eyes) { const dx = e[0] - hx, dy = e[1] - hy; c.beginPath(); c.ellipse(e[0] + dx * .45 - ca * r * .35, e[1] + dy * .45 - sa * r * .35 + r * .2, er * .85, er * .55, 0, 0, 7); c.fill(); } break;
+  }
+}
+
+/* ---------- аура появления бота ----------
+   Чёрный ободок + жёлтые штрихи + белое сужающееся кольцо дают высокий контраст на любом фоне. */
+function auraUnder(c, a) {
+  const pulse = .5 + .5 * Math.sin(tNow * 7);
+  c.fillStyle = `rgba(0,0,0,${.4 + pulse * .12})`; c.beginPath(); c.arc(a.x, a.y, a.R, 0, 7); c.fill();
+  c.globalAlpha = .35; c.globalCompositeOperation = 'lighter';
+  const q = a.R * .9; c.drawImage(glowC(a.s.sk.c0), a.x - q, a.y - q, q * 2, q * 2);
+  c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+}
+function auraTop(c, a) {
+  const prog = 1 - a.t / AURA_T, z = cam.z, px = 1 / Math.max(z, .3), R = a.R;
+  c.lineWidth = 11 * px; c.strokeStyle = 'rgba(0,0,0,.9)'; c.beginPath(); c.arc(a.x, a.y, R, 0, 7); c.stroke();
+  c.setLineDash([18 * px, 13 * px]); c.lineDashOffset = -tNow * 40 * px; c.lineWidth = 6 * px; c.strokeStyle = '#ffd400';
+  c.beginPath(); c.arc(a.x, a.y, R, 0, 7); c.stroke(); c.setLineDash([]);
+  // волна раз в секунду
+  const w = (tNow * 1.2) % 1;
+  c.globalAlpha = 1 - w; c.lineWidth = 3 * px; c.strokeStyle = '#fff'; c.beginPath(); c.arc(a.x, a.y, R * (.3 + w * .8), 0, 7); c.stroke(); c.globalAlpha = 1;
+  // сужающееся кольцо таймера
+  const rr = Math.max(R * .18, R * (1 - prog) * .92);
+  c.lineWidth = 8 * px; c.strokeStyle = 'rgba(0,0,0,.85)'; c.beginPath(); c.arc(a.x, a.y, rr, 0, 7); c.stroke();
+  c.lineWidth = 4 * px; c.strokeStyle = '#ffffff'; c.beginPath(); c.arc(a.x, a.y, rr, 0, 7); c.stroke();
+  const fs = Math.max(26 * px, Math.min(R * .55, 64 * px)), txt = a.t > 0 ? String(Math.ceil(a.t)) : '!';
+  c.font = `900 ${fs}px system-ui,Arial,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.lineWidth = 6 * px; c.strokeStyle = '#000'; c.strokeText(txt, a.x, a.y); c.fillStyle = a.t > 0 ? '#fff' : '#ffd400'; c.fillText(txt, a.x, a.y);
+}
+function auraArrows(c) {
+  const z = cam.z, vr = viewR();
+  for (const a of pend) {
+    const sx = (a.x - cam.x) * z + W / 2, sy = (a.y - cam.y) * z + H / 2, rr = a.R * z;
+    if (sx > -rr && sx < W + rr && sy > -rr && sy < H + rr) continue;
+    if (Math.hypot(a.x - cam.x, a.y - cam.y) > vr * 2.4) continue;
+    const m = 30, mm = Math.max(78, Math.min(140, Math.min(W, H) * .22)), ex = Math.max(m, Math.min(W - m, sx));
+    let ey = Math.max(m + 40, Math.min(H - m - 20, sy)); if (ex < mm + 30 && ey > H - mm - 30) ey = H - mm - 30;
+    if (ex > W - lbW - 30 && ey < lbB + 24) ey = lbB + 24; if (ex < hudW + 30 && ey < hudB + 24) ey = hudB + 24; if (ex > W - 120 && ey > H - 120) ey = H - 120;
+    const an = Math.atan2(sy - ey, sx - ex);
+    c.save(); c.translate(ex, ey); c.rotate(an);
+    c.beginPath(); c.moveTo(18, 0); c.lineTo(-10, -13); c.lineTo(-10, 13); c.closePath();
+    c.fillStyle = '#ffd400'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#000'; c.stroke(); c.restore();
+    c.font = '900 14px system-ui,Arial,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.lineWidth = 4; c.strokeStyle = '#000'; const tx = a.t > 0 ? Math.ceil(a.t) : '!';
+    c.strokeText(tx, ex - Math.cos(an) * 24, ey - Math.sin(an) * 24); c.fillStyle = '#fff'; c.fillText(tx, ex - Math.cos(an) * 24, ey - Math.sin(an) * 24);
+  }
+}
+
+/* ---------- препятствия ---------- */
+function drawObst(c, ob) {
+  const st = MP.st || 'pillar';
+  if (st === 'pool') {
+    const g = c.createRadialGradient(ob.x, ob.y, ob.r * .1, ob.x, ob.y, ob.r);
+    const k = .5 + .5 * Math.sin(tNow * 2 + ob.ph);
+    g.addColorStop(0, '#fff2a0'); g.addColorStop(.35, `rgb(255,${140 + k * 50 | 0},20)`); g.addColorStop(.85, '#c02000'); g.addColorStop(1, '#3a0800');
+    c.fillStyle = g; c.beginPath(); c.arc(ob.x, ob.y, ob.r, 0, 7); c.fill();
+    c.lineWidth = 6; c.strokeStyle = '#1a0400'; c.stroke();
+    c.fillStyle = 'rgba(255,240,180,.7)';
+    for (let i = 0; i < 3; i++) { const a = ob.ph + i * 2.1 + tNow * .3, d = ob.r * .5 * ((tNow * .5 + i * .33) % 1); c.beginPath(); c.arc(ob.x + Math.cos(a) * d, ob.y + Math.sin(a) * d, ob.r * .06, 0, 7); c.fill(); }
+    return;
+  }
+  const hh = ob.r * .6;
+  if (st === 'crystal') {
+    const poly = (y, rr) => { c.beginPath(); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + ob.ph; c.lineTo(ob.x + Math.cos(a) * rr, y + Math.sin(a) * rr * .8); } c.closePath(); };
+    poly(ob.y, ob.r); c.fillStyle = MP.pil[0]; c.fill();
+    const g = c.createLinearGradient(ob.x - ob.r, ob.y - hh - ob.r, ob.x + ob.r, ob.y - hh + ob.r); g.addColorStop(0, '#ffffff'); g.addColorStop(.35, MP.pil[1]); g.addColorStop(1, MP.pil[0]);
+    poly(ob.y - hh, ob.r); c.fillStyle = g; c.fill(); c.lineWidth = 3; c.strokeStyle = MP.border; c.stroke(); return;
+  }
+  if (st === 'bush') {
+    const blobs = [[0, 0, 1], [-.45, .15, .6], [.45, .15, .6], [0, -.35, .6], [-.3, -.3, .45], [.3, -.3, .45]];
+    c.fillStyle = '#0f3a1c'; c.beginPath(); c.arc(ob.x, ob.y, ob.r, 0, 7); c.fill();
+    for (const [dx, dy, k] of blobs) {
+      const x = ob.x + dx * ob.r, y = ob.y - hh * .6 + dy * ob.r, rr = ob.r * k * .75;
+      const g = c.createRadialGradient(x - rr * .3, y - rr * .3, rr * .1, x, y, rr); g.addColorStop(0, '#9dff8a'); g.addColorStop(.5, '#3fae4f'); g.addColorStop(1, '#1a5a2a');
+      c.fillStyle = g; c.beginPath(); c.arc(x, y, rr, 0, 7); c.fill();
+    }
+    c.fillStyle = '#ff5f7a'; for (let i = 0; i < 4; i++) { const a = ob.ph + i * 1.6; c.beginPath(); c.arc(ob.x + Math.cos(a) * ob.r * .5, ob.y - hh * .6 + Math.sin(a) * ob.r * .4, ob.r * .07, 0, 7); c.fill(); }
+    return;
+  }
+  const sg = c.createLinearGradient(ob.x - ob.r, 0, ob.x + ob.r, 0);
+  sg.addColorStop(0, MP.pil[0]); sg.addColorStop(.4, MP.pil[1]); sg.addColorStop(1, MP.pil[0]);
+  c.fillStyle = MP.pil[0]; c.beginPath(); c.arc(ob.x, ob.y, ob.r, 0, 7); c.fill();
+  c.fillStyle = sg; c.fillRect(ob.x - ob.r, ob.y - hh, ob.r * 2, hh);
+  const tg = c.createRadialGradient(ob.x - ob.r * .3, ob.y - hh - ob.r * .3, ob.r * .1, ob.x, ob.y - hh, ob.r);
+  tg.addColorStop(0, '#fff'); tg.addColorStop(.3, MP.pil[1]); tg.addColorStop(1, MP.pil[0]);
+  c.beginPath(); c.arc(ob.x, ob.y - hh, ob.r, 0, 7); c.fillStyle = tg; c.fill();
+  c.lineWidth = 4; c.strokeStyle = MP.border; c.stroke();
+}
+
+/* ---------- кадр ---------- */
+function draw() {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#04051a'; ctx.fillRect(0, 0, W, H);
+  const z = cam.z;
+  VX0 = cam.x - W / 2 / z - 60; VX1 = cam.x + W / 2 / z + 60; VY0 = cam.y - H / 2 / z - 60; VY1 = cam.y + H / 2 / z + 60;
+  ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-cam.x, -cam.y);
+  drawGround();
+  if (stars.length) {
+    ctx.fillStyle = '#fff';
+    for (const s of stars) { if (s[0] < VX0 || s[0] > VX1 || s[1] < VY0 || s[1] > VY1) continue; ctx.globalAlpha = .4 + .4 * Math.sin(tNow * 2 + s[3]); ctx.fillRect(s[0], s[1], s[2], s[2]); }
+    ctx.globalAlpha = 1;
+  }
+  // свечение границы слоями обводки (shadowBlur на большой окружности очень дорогой)
+  ctx.strokeStyle = MP.border;
+  for (const [lw, al] of [[54, .08], [34, .16], [22, .3], [14, 1]]) {
+    ctx.globalAlpha = al; ctx.lineWidth = lw; ctx.beginPath();
+    if (MP.round) ctx.arc(WS / 2, WS / 2, WS / 2, 0, 7); else ctx.rect(0, 0, WS, WS);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  for (const a of pend) if (a.x + a.R > VX0 && a.x - a.R < VX1 && a.y + a.R > VY0 && a.y - a.R < VY1) auraUnder(ctx, a);
+  // еда
+  const vis = [];
+  for (const f of foods) if (f.x > VX0 && f.x < VX1 && f.y > VY0 && f.y < VY1) vis.push(f);
+  shadowPass();
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'lighter';
+  for (const f of vis) { const r = (4 + f.v * 1.6) * 2.6; ctx.globalAlpha = .75; ctx.drawImage(glow(f.h), f.x - r, f.y - r - Math.sin(tNow * 3 + f.ph) * 2, r * 2, r * 2); }
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  for (const f of vis) { const r = 4 + f.v * 1.6; ctx.drawImage(sphere(f.h), f.x - r, f.y - r - 3 - Math.sin(tNow * 3 + f.ph) * 2, r * 2, r * 2); }
+  // искорки на крупных шариках
+  ctx.fillStyle = '#fff';
+  for (const f of vis) {
+    if (f.v < 3 || !GFX) continue;
+    const r = 4 + f.v * 1.6, tw = .5 + .5 * Math.sin(tNow * 4 + f.ph * 3);
+    ctx.globalAlpha = .5 + tw * .5; star(ctx, f.x - r * .35, f.y - r * 1.35 - Math.sin(tNow * 3 + f.ph) * 2, r * (.25 + tw * .25), 4); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  for (const ob of obst) if (!(ob.x + ob.r < VX0 || ob.x - ob.r > VX1 || ob.y + ob.r < VY0 || ob.y - ob.r > VY1)) drawObst(ctx, ob);
+  const live = snakes.filter(s => s.alive);
+  glowPass(live);
+  for (const s of live) {
+    if (s.boost && s.seg.length > 10) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .6; const r = rad(s), q = r * 3.2, h = s.seg[0]; ctx.drawImage(glowC(s.sk.c0), h.x - q, h.y - q, q * 2, q * 2); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
+    if (s.shield && s.shield > tNow) ctx.globalAlpha = .55 + .45 * Math.abs(Math.sin(tNow * 9));
+    if (s.ghost) ctx.globalAlpha = .35;
+    drawSnake(ctx, s, true); ctx.globalAlpha = 1;
+  }
+  for (const p of parts) if (p.x > VX0 && p.x < VX1 && p.y > VY0 && p.y < VY1) drawPart(ctx, p);
+  drawMotes(ctx);
+  if (online) drawNames(live);
+  for (const a of pend) if (a.x + a.R > VX0 && a.x - a.R < VX1 && a.y + a.R > VY0 && a.y - a.R < VY1) auraTop(ctx, a);
+  ctx.restore(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawVignette();
+  if (state === 'play' && me) {
+    const k = Math.max(14, Math.min(W, H) * .045);
+    const rank = live.filter(s => s.seg.length > me.seg.length).length + 1;
+    ctx.textBaseline = 'top'; ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = `800 ${k}px system-ui,Arial,sans-serif`;
+    ctx.fillText(`${t.len}: ${me.seg.length}`, 12, 10);
+    ctx.font = `600 ${k * .8}px system-ui,Arial,sans-serif`;
+    ctx.fillText(`${t.rank}: ${rank}/${live.length}`, 12, 10 + k * 1.3);
+    hudW = 12 + Math.max(ctx.measureText(`${t.rank}: 00/00`).width, k * 6); hudB = 10 + k * 2.4; lbW = 0;
+    if (online && netRoom && netRoom.code) { ctx.fillStyle = '#ffd23f'; ctx.fillText(`${t.room}: ${netRoom.code}`, 12, 10 + k * 2.3); hudB += k; }
+    board(live, k);
+    auraArrows(ctx);
+    drawJoy();
+  }
+  if (state !== 'menu') minimap(live);
+}
+let lbW = 0, lbB = 0, hudW = 0, hudB = 0;
+function board(live, k) {
+  const top = live.slice().sort((a, b) => b.seg.length - a.seg.length).slice(0, 5), fs = Math.max(11, k * .62), x = W - 10;
+  let y = 58;
+  ctx.textAlign = 'right'; ctx.textBaseline = 'top';
+  ctx.font = `800 ${fs}px system-ui,Arial,sans-serif`; ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillText(t.top, x, y); y += fs * 1.35;
+  top.forEach((s, i) => {
+    ctx.font = `${s === me ? 800 : 600} ${fs}px system-ui,Arial,sans-serif`;
+    ctx.fillStyle = s === me ? '#5cffd0' : '#fff';
+    const nm = s === me ? t.you : online && s.name ? nickName(s.name) : '';
+    const txt = `${i + 1}. ${nm ? nm + ' · ' : ''}${s.seg.length}`; ctx.fillText(txt, x, y);
+    const w = ctx.measureText(txt).width;
+    ctx.fillStyle = s.sk.c0; ctx.beginPath(); ctx.arc(x - w - fs * .6, y + fs * .55, fs * .35, 0, 7); ctx.fill();
+    ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.stroke();
+    y += fs * 1.3; lbW = Math.max(lbW, w + fs * 1.2);
+  });
+  lbB = y;
+}
+function minimap(live) {
+  const m = Math.max(78, Math.min(140, Math.min(W, H) * .22)), x0 = 10, y0 = H - m - 10, k = m / WS;
+  ctx.save(); ctx.globalAlpha = .9; ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); if (MP.round) ctx.arc(x0 + m / 2, y0 + m / 2, m / 2, 0, 7); else ctx.rect(x0, y0, m, m); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.25)'; for (const o of obst) { ctx.beginPath(); ctx.arc(x0 + o.x * k, y0 + o.y * k, Math.max(1.5, o.r * k), 0, 7); ctx.fill(); }
+  ctx.globalAlpha = .75; for (const s of live) { if (s === me) continue; const h = s.seg[0], r = Math.min(3.5, 1.2 + s.seg.length / 90); ctx.fillStyle = s.sk.c0; ctx.beginPath(); ctx.arc(x0 + h.x * k, y0 + h.y * k, r, 0, 7); ctx.fill(); }
+  const bl = Math.sin(tNow * 10) > -.2;
+  for (const a of pend) { if (!bl) continue; ctx.lineWidth = 2; ctx.strokeStyle = '#000'; ctx.beginPath(); ctx.arc(x0 + a.x * k, y0 + a.y * k, 4.5, 0, 7); ctx.stroke(); ctx.strokeStyle = '#ffd400'; ctx.lineWidth = 1.6; ctx.stroke(); }
+  // игрок: видимая область экрана, пульсирующее кольцо и стрелка по направлению движения — поверх всех
+  if (me && me.alive && me.seg.length) {
+    const h = me.seg[0], px = x0 + h.x * k, py = y0 + h.y * k, z = cam.z || 1;
+    ctx.globalAlpha = 1;
+    const vw = W / z * k, vh = H / z * k;
+    ctx.save(); ctx.beginPath(); if (MP.round) ctx.arc(x0 + m / 2, y0 + m / 2, m / 2, 0, 7); else ctx.rect(x0, y0, m, m); ctx.clip();
+    ctx.fillStyle = 'rgba(92,255,208,.08)'; ctx.strokeStyle = 'rgba(92,255,208,.45)'; ctx.lineWidth = 1;
+    ctx.fillRect(x0 + cam.x * k - vw / 2, y0 + cam.y * k - vh / 2, vw, vh); ctx.strokeRect(x0 + cam.x * k - vw / 2, y0 + cam.y * k - vh / 2, vw, vh);
+    ctx.restore();
+    const ph = (tNow * 1.1) % 1, rr = 5 + ph * 9;
+    ctx.strokeStyle = 'rgba(92,255,208,' + (.85 * (1 - ph)).toFixed(3) + ')'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(px, py, rr, 0, 7); ctx.stroke();
+    const ca = Math.cos(me.ang), sa = Math.sin(me.ang), L1 = 8, B = 5.5;
+    ctx.beginPath();
+    ctx.moveTo(px + ca * L1, py + sa * L1);
+    ctx.lineTo(px - ca * L1 * .6 - sa * B, py - sa * L1 * .6 + ca * B);
+    ctx.lineTo(px - ca * L1 * .25, py - sa * L1 * .25);
+    ctx.lineTo(px - ca * L1 * .6 + sa * B, py - sa * L1 * .6 - ca * B);
+    ctx.closePath();
+    ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = '#04121a'; ctx.stroke();
+    ctx.fillStyle = '#5cffd0'; ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* ---------- превью в магазине ---------- */
+function drawPreview(el, lo, trailK, close) {
+  const pr = Math.min(window.devicePixelRatio || 1, 2), w = el.clientWidth || 120, h = el.clientHeight || 56;
+  el.width = w * pr; el.height = h * pr; const c = el.getContext('2d'); c.setTransform(pr, 0, 0, pr, 0, 0);
+  // крупный план головы для шапок и аксессуаров лица
+  const r = close ? h * .24 : Math.min(h * .17, w * .07), sp = r * .62, n = close ? Math.ceil(w * .7 / sp) : Math.max(8, Math.floor(w * .62 / sp));
+  const hx = close ? w * .64 : w * .8, hy = close ? h * .74 : h * .66, amp = close ? h * .05 : h * .1;
+  const s = {seg: [], ang: 0, sk: IT[lo.skin] || IT.neon, hat: lo.hat, face: lo.face, fixR: r};
+  if (close === 'face') {
+    // голова смотрит на зрителя (вниз), тело уходит дугой влево-вверх
+    let x = w * .55, y = h * .58, a = Math.PI * .5;
+    for (let i = 0; i < n; i++) { s.seg.push({x, y}); x -= Math.cos(a) * sp; y -= Math.sin(a) * sp; a = Math.min(Math.PI * 1.02, a + .1); }
+  } else for (let i = 0; i < n; i++) s.seg.push({x: hx - i * sp, y: hy + Math.sin(i * .32 + .4) * amp - Math.sin(.4) * amp});
+  s.ang = Math.atan2(s.seg[0].y - s.seg[1].y, s.seg[0].x - s.seg[1].x);
+  const tmp = document.createElement('canvas'); tmp.width = el.width; tmp.height = el.height;
+  const tc = tmp.getContext('2d'); tc.setTransform(pr, 0, 0, pr, 0, 0); tc.strokeStyle = '#000';
+  if (BLUR_OK) tc.filter = `blur(${(r * .35).toFixed(1)}px)`;
+  shadowSnake(tc, s, false);
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = SH_A; c.drawImage(tmp, 0, 0); c.restore();
+  if (s.sk.glow) {
+    const gt = document.createElement('canvas'); gt.width = el.width; gt.height = el.height;
+    const gc = gt.getContext('2d'); gc.setTransform(pr, 0, 0, pr, 0, 0);
+    if (BLUR_OK) gc.filter = `blur(${(r * .45).toFixed(1)}px)`;
+    glowStroke(gc, s, false);
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'lighter'; c.globalAlpha = GL_A; c.drawImage(gt, 0, 0); c.restore();
+  }
+  drawSnake(c, s, false);
+  if (trailK) {
+    const tl = s.seg[n - 1];
+    for (let i = 0; i < 6; i++) drawPart(c, {k: trailK, x: tl.x - 6 - i * r * .9, y: tl.y - r * .25 + Math.sin(i * 1.7) * r * .7, life: 1 - i * .13, max: 1, sz: r * .5, h: i * 55});
+  }
+}
+function renderPreviews() {
+  ui.querySelectorAll('canvas[data-pv]').forEach(el => {
+    const it = IT[el.dataset.pv], lo = Object.assign({}, D.eq);
+    if (it) { if (it.cat === 'skin') lo.skin = it.id; else lo[it.cat] = it.id; }
+    if (it && it.cat === 'face') lo.hat = null;
+    if (it && it.cat === 'hat') lo.face = null;
+    drawPreview(el, lo, it && it.cat === 'trail' ? it.id : (el.id === 'pvMain' ? D.eq.trail : null), it && (it.cat === 'hat' || it.cat === 'face') ? it.cat : null);
+  });
+}
+
+
+/* ---------- онлайн (только версия для локальной сети) ----------
+   Сервер авторитетный: клиент отправляет угол и ускорение, получает снимки 15 раз в секунду.
+   Чужие змеи плавно интерполируются, своя голова предсказывается локально и мягко
+   подтягивается к серверной позиции — управление отзывчивое даже при задержке сети. */
+const NICK_A = [['Быстрый', 'Swift'], ['Хитрый', 'Sly'], ['Неоновый', 'Neon'], ['Ловкий', 'Agile'], ['Смелый', 'Brave'], ['Тихий', 'Silent'], ['Яркий', 'Bright'], ['Грозный', 'Fierce'],
+  ['Весёлый', 'Jolly'], ['Ледяной', 'Icy'], ['Огненный', 'Fiery'], ['Звёздный', 'Starry'], ['Лунный', 'Lunar'], ['Солнечный', 'Sunny'], ['Шустрый', 'Zippy'], ['Мудрый', 'Wise']];
+const NICK_B = [['Змей', 'Serpent'], ['Питон', 'Python'], ['Удав', 'Boa'], ['Червь', 'Worm'], ['Дракон', 'Dragon'], ['Аспид', 'Asp'], ['Полоз', 'Racer'], ['Уж', 'Snake'],
+  ['Вихрь', 'Whirlwind'], ['Метеор', 'Meteor'], ['Тайфун', 'Typhoon'], ['Призрак', 'Ghost'], ['Охотник', 'Hunter'], ['Странник', 'Wanderer'], ['Ниндзя', 'Ninja'], ['Рыцарь', 'Knight']];
+const nickName = n => n ? `${NICK_A[n[0] % 16][LI()]} ${NICK_B[n[1] % 16][LI()]}` : '';
+const SNAP_DT = 1 / 15;
+let online = false, net = null, netHi = null, netRoom = null, netMap = 0, netYou = 0, netRevived = false, netAfk = false;
+let netLat = .06, netInT = 0, netBaseK = 0, netBaseF = 0, netPing = null, netFoods = new Map(), netById = new Map(), netJoining = false;
+/* онлайн есть только в версии для локальной сети: её раздаёт сервер и сам помечает флагом NS_LAN.
+   В версии для Яндекс Игр и в мобильном тесте онлайна нет — игра никуда не подключается. */
+const netURL = () => window.NS_LAN ? (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws' : '';
+const netAvail = () => !!netURL();
+function netOpen(cb) {
+  if (net && net.readyState === 1) return cb && cb();
+  if (net && net.readyState === 0) { if (cb) net.addEventListener('open', cb, {once: true}); return; }
+  try { net = new WebSocket(netURL()); } catch (e) { net = null; return; }
+  const ws = net;
+  ws.onopen = () => { if (cb) cb(); clearInterval(netPing); netPing = setInterval(() => netSend({t: 'p', c: performance.now()}), 2000); if (screen === onlineScreen && !online) onlineScreen(); };
+  ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } netMsg(m); };
+  ws.onclose = () => { if (net !== ws) return; net = null; netHi = null; clearInterval(netPing); netJoining = false; if (online) netLost(); else if (screen === onlineScreen) onlineScreen(); };
+  ws.onerror = () => {};
+}
+function netSend(o) { if (net && net.readyState === 1) net.send(JSON.stringify(o)); }
+function netJoin(o) {
+  if (netJoining) return; netJoining = true;
+  toast(t.onConn, 1);
+  netOpen(() => netSend(Object.assign({t: 'join', name: D.nick, sk: D.eq.skin, hat: D.eq.hat, face: D.eq.face, trail: D.eq.trail}, o)));
+  setTimeout(() => { netJoining = false; }, 4000);
+}
+function netNewRun() { G = {food: 0, kills: 0, len: 0, top1: 0, paidLen: 0, paidK: 0, paidT: 0, counted: false, revUsed: false}; gTime = 0; tickAcc = 0; netBaseK = netBaseF = 0; for (const q of D.q) q.fresh = false; }
+function netAgain() { netNewRun(); netRevived = false; netSend({t: 'play'}); }
+function netRevive() { G.revUsed = true; netRevived = true; netBaseK = G.kills; netBaseF = G.food; netSend({t: 'revive'}); }
+function netLeave() {
+  netSend({t: 'leave'}); online = false; netRoom = null; me = null; netYou = 0; netAfk = false;
+  try { if (net) net.close(); } catch (e) {}
+  net = null; reasons.delete('user'); initWorld(); menuScreen();
+}
+function netLost() {
+  online = false;
+  if (state === 'play' && me && me.alive) { finishRun(); }
+  me = null; netRoom = null; reasons.delete('user'); initWorld(); menuScreen(); toast(t.onLost, 1);
+}
+function netAfkSync() {
+  if (!online || !me || !me.alive) return;
+  const afk = reasons.size > 0;
+  if (afk !== netAfk) { netAfk = afk; netSend({t: 'afk', on: afk}); }
+}
+function netMk(o) {
+  const sk = IT[o.sk] && IT[o.sk].cat === 'skin' ? IT[o.sk] : IT.neon;
+  const pts = o.pts && o.pts.length ? o.pts : [[0, 0]];
+  const s = {uid: o.id, id: o.id, bot: !!o.bot, sk, hat: IT[o.hat] ? o.hat : null, face: IT[o.face] ? o.face : null, trail: IT[o.trail] && IT[o.trail].cat === 'trail' ? o.trail : null,
+    name: o.name, ang: o.ang, want: o.ang, alive: true, boost: false, shield: 0, ghost: false, emit: 0, seg: pts.map(p => ({x: p[0], y: p[1]})), len: pts.length};
+  const h = s.seg[0]; s.px = s.tx = h.x; s.py = s.ty = h.y; s.pa = s.ta = s.ang; s.it = 1;
+  return s;
+}
+function netSetFood(a) { const f = {id: a[0], x: a[1], y: a[2], v: a[3], h: a[4], ph: rnd(6), dead: false}; netFoods.set(f.id, f); }
+function netPend(list) {
+  pend = list.map(a => ({id: a[0], x: a[1], y: a[2], R: a[3], t: a[4], blk: 0, s: {sk: IT[a[5]] && IT[a[5]].cat === 'skin' ? IT[a[5]] : IT.neon}}));
+}
+function netMsg(m) {
+  switch (m.t) {
+    case 'hi': netHi = m; if (screen === onlineScreen && !online) onlineScreen(); break;
+    case 'p': netLat = netLat * .7 + (performance.now() - m.c) / 2000 * .3; break;
+    case 'err': netJoining = false; toast(t.onErr[m.e] || t.onFail, 1); break;
+    case 'init': {
+      netJoining = false; online = true; netRoom = {code: m.code, map: m.map, bots: m.bots, owner: !!m.owner};
+      MP = MAPS[m.map] || MAPS[0]; WS = MP.size; bgKey = ''; parts = []; stars = [];
+      if (MP.stars) for (let i = 0; i < 900; i++) stars.push([rnd(WS), rnd(WS), Math.random() < .1 ? 2.4 : 1.2, rnd(6)]);
+      obst = m.obst.map(o => ({x: o[0], y: o[1], r: o[2], ph: o[3]}));
+      netFoods = new Map(); for (const a of m.foods) netSetFood(a); foods = [...netFoods.values()];
+      netById = new Map(); snakes = m.snakes.map(netMk); for (const s of snakes) netById.set(s.id, s);
+      netPend(m.pd); me = null; netYou = 0; netRevived = false; netAfk = false;
+      cam.x = cam.y = WS / 2; netNewRun();
+      break;
+    }
+    case 'you': netYou = m.id; break;
+    case 'room':
+      if (!netRoom) break;
+      if (m.bots !== undefined) netRoom.bots = m.bots;
+      if (m.owner) netRoom.owner = true;
+      if ((screen === overScreen || screen === pauseScreen) && m.owner && !ui.classList.contains('hide')) screen();
+      break;
+    case 'dead':
+      if (!me || !me.alive) break;
+      me.alive = false; me.len = m.len;
+      while (me.seg.length > m.len && me.seg.length > 1) me.seg.pop();
+      while (me.seg.length < m.len) me.seg.push({x: me.seg[me.seg.length - 1].x, y: me.seg[me.seg.length - 1].y});
+      snakes = snakes.filter(s => s !== me); netById.delete(me.id);
+      gameOver(); break;
+    case 's': netSnap(m); break;
+  }
+}
+function netSnap(m) {
+  for (const id of m.rm) { const s = netById.get(id); if (s && s !== me) { s.alive = false; netById.delete(id); } }
+  if (m.rm.length) snakes = snakes.filter(s => s.alive);
+  for (const o of m.ns) { if (netById.has(o.id)) continue; const s = netMk(o); netById.set(s.id, s); snakes.push(s); }
+  for (const a of m.sn) {
+    const s = netById.get(a[0]); if (!s) continue;
+    const h = s.seg[0];
+    if (s !== me) { s.px = h.x; s.py = h.y; s.pa = s.ang; s.it = 0; }
+    s.tx = a[1]; s.ty = a[2]; s.ta = a[3]; s.len = a[4]; s.boost = !!a[5];
+    s.shield = a[6] & 1 ? tNow + .25 : 0; s.ghost = !!(a[6] & 2); s.st = 0;
+  }
+  let fd = false;
+  for (const id of m.fr) { const f = netFoods.get(id); if (f) { f.dead = true; netFoods.delete(id); fd = true; } }
+  for (const a of m.fa) { netSetFood(a); fd = true; }
+  if (fd) foods = [...netFoods.values()];
+  netPend(m.pd);
+  // своя змея появилась (вход, «Играть снова» или возрождение)
+  if (netYou && (!me || me.id !== netYou || !me.alive)) {
+    const s = netById.get(netYou);
+    if (s) {
+      me = s; me.mine = true; aim = me.ang; cam.x = me.seg[0].x; cam.y = me.seg[0].y; netAfk = false;
+      if (state !== 'play') { state = 'play'; hide(); sync(); }
+      if (netRevived) { netRevived = false; toast(t.revived, 1); }
+    }
+  }
+  if (m.me && me && me.alive && m.me.id === me.id) {
+    const k = netBaseK + m.me.k, f = netBaseF + m.me.f;
+    if (k > G.kills) { D.st.kills += k - G.kills; G.kills = k; beep(900, .15); checkAch(); }
+    if (f > G.food) { D.st.food += f - G.food; G.food = f; if (tNow - lastEat > .06) { lastEat = tNow; beep(500 + rnd(200), .05); } }
+  }
+}
+function netUpdate(dt) {
+  const playing = me && me.alive && state === 'play';
+  if (playing) {
+    gTime += dt; tickAcc += dt; if (tickAcc >= 1) { tickAcc -= 1; statTick(); }
+    if (turnL !== turnR) aim = me.ang + (turnR ? 1 : -1) * 1.2;
+    me.want = aim; if (me.seg.length > best) best = me.seg.length;
+    netInT += dt; if (netInT > .05) { netInT = 0; netSend({t: 'in', a: Math.round(aim * 1000) / 1000, b: boostHeld ? 1 : 0}); }
+  }
+  for (const s of snakes) {
+    if (!s.alive) continue;
+    const h = s.seg[0];
+    if (s === me && playing && !s.ghost) {
+      // предсказание своей головы + мягкая коррекция к серверу
+      const tr = 4.6 * dt; s.ang += Math.max(-tr, Math.min(tr, angd(aim, s.ang)));
+      const sp = boostHeld && s.len > 10 ? 230 : 130;
+      h.x += Math.cos(s.ang) * sp * dt; h.y += Math.sin(s.ang) * sp * dt;
+      s.st += dt;
+      const ex = s.tx + Math.cos(s.ta) * sp * (netLat + s.st), ey = s.ty + Math.sin(s.ta) * sp * (netLat + s.st);
+      const dx = ex - h.x, dy = ey - h.y;
+      if (dx * dx + dy * dy > 160 * 160) { h.x = ex; h.y = ey; } else { const k = Math.min(1, dt * 3); h.x += dx * k; h.y += dy * k; }
+    } else {
+      s.it = Math.min(1.5, s.it + dt / SNAP_DT);
+      const k = Math.min(1, s.it), over = Math.max(0, s.it - 1) * SNAP_DT, sp = s.boost ? 230 : 130;
+      s.ang = s.pa + angd(s.ta, s.pa) * k;
+      h.x = s.px + (s.tx - s.px) * k + (s.ghost ? 0 : Math.cos(s.ta) * sp * over);
+      h.y = s.py + (s.ty - s.py) * k + (s.ghost ? 0 : Math.sin(s.ta) * sp * over);
+      s.want = s.ang;
+    }
+    // длина и тело: тело следует за головой так же, как на сервере
+    const L = s.seg;
+    while (L.length < s.len) L.push({x: L[L.length - 1].x, y: L[L.length - 1].y});
+    while (L.length > s.len && L.length > 2) L.pop();
+    const d = rad(s) * .62;
+    for (let i = 1; i < L.length; i++) {
+      const p = L[i - 1], q = L[i], dx = q.x - p.x, dy = q.y - p.y, dd = Math.hypot(dx, dy) || 1;
+      if (dd > d) { q.x = p.x + dx / dd * d; q.y = p.y + dy / dd * d; }
+    }
+    if (s.trail) emitTrail(s, dt, s.boost);
+  }
+  for (const a of pend) a.t = Math.max(0, a.t - dt);
+  stepParts(dt);
+  const s0 = Math.min(W, H) / 650;
+  let tx = WS / 2, ty = WS / 2, tz = s0 * .8;
+  const f = me && me.alive ? me : snakes.find(s => s.alive);
+  if (f) { tx = f.seg[0].x; ty = f.seg[0].y; }
+  if (playing) tz = s0 * (1.05 - Math.min(me.seg.length, 220) * .0022);
+  const k = Math.min(1, dt * 6);
+  cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k; cam.z += (tz - cam.z) * k;
+}
+function drawNames(live) {
+  const z = cam.z, fs = 13 / z;
+  ctx.font = `700 ${fs}px system-ui,Arial,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.lineWidth = 3 / z; ctx.strokeStyle = 'rgba(0,0,0,.75)';
+  for (const s of live) {
+    if (s === me || !s.name) continue;
+    const h = s.seg[0]; if (h.x < VX0 || h.x > VX1 || h.y < VY0 || h.y > VY1) continue;
+    const nm = nickName(s.name), y = h.y - rad(s) * 2.3 - 6 / z;
+    ctx.strokeText(nm, h.x, y); ctx.fillStyle = s.ghost ? 'rgba(255,255,255,.5)' : '#fff'; ctx.fillText(nm, h.x, y);
+  }
+}
+const roomBots = () => online && netRoom && netRoom.owner && netRoom.bots !== null && netRoom.bots !== undefined ?
+  `<p>${t.rbots}: <b id="rbn">${netRoom.bots}</b></p><input type="range" id="rbots" min="0" max="30" value="${netRoom.bots}">` : '';
+function onlineScreen() {
+  screen = onlineScreen;
+  if (!net) netOpen();
+  const L = LI(), conn = net && net.readyState === 1;
+  const st = conn && netHi ? `🟢 ${t.onPlayers}: ${netHi.players}` : net ? `⏳ ${t.onConn}` : `🔴 ${t.onFail}`;
+  const maps = MAPS.map((m, i) => `<button data-a="omap" data-i="${i}"${i === netMap ? '' : ' class="alt"'}>${m.n[L]}<small>${t.sz[mapSize(m)]}${m.round ? ' · ' + t.round : ''}</small></button>`).join('');
+  const ob = D.obots === undefined ? 10 : D.obots;
+  const lan = window.NS_LAN && netHi && netHi.lan && netHi.lan.length ? `<p class="how">${t.lanHint}: <b>${netHi.lan.map(a => 'http://' + a).join(', ')}</b></p>` : '';
+  show(`<h1>🌐 ${t.online}</h1><p>${st}</p><p>${t.youAre}: <b>${nickName(D.nick)}</b> <button class="alt" data-a="nick" style="padding:.2em .5em">🎲</button></p>` +
+    `<p>${t.map} <small>(${t.allMaps})</small></p><div class="mapg">${maps}</div><button data-a="oquick"${conn ? '' : ' disabled'}>${t.oquick}</button><p class="how">${t.botsAuto}</p>` +
+    `<p>${t.obots}: <b id="obn">${ob}</b></p><input type="range" id="obots" min="0" max="30" value="${ob}"><button data-a="ocreate" class="alt"${conn ? '' : ' disabled'}>${t.ocreate}</button>` +
+    `<div class="row"><input type="text" id="ocode" maxlength="4" placeholder="${t.ocodeP}" autocomplete="off" autocapitalize="characters" spellcheck="false"><button data-a="ojoin" class="alt"${conn ? '' : ' disabled'}>${t.ojoin}</button></div>` +
+    `${lan}<p class="how">${t.onFair}</p><button data-a="back">${t.back}</button>`);
+}
+
+/* ---------- экраны ---------- */
+const rvBtn = () => `<button data-a="rv" class="alt">${t.rvF(adCoins())}</button>`;
+const bar = (v, m) => `<div class="bar"><i style="width:${Math.min(100, Math.round(v / m * 100))}%"></i></div>`;
+const prof = () => `<div class="prof"><span>⭐ ${t.lvl} ${D.lvl}</span>${bar(D.xp, xpNeed(D.lvl))}<span>💎 ${D.coins}</span></div>`;
+function mapBtn(m, i) {
+  const own = D.maps.includes(m.id), L = LI();
+  const sub = own ? `${t.sz[mapSize(m)]}${m.round ? ' · ' + t.round : ''}` : `🔒 💎 ${m.price}${m.lvl > D.lvl ? ` · <span class="red">${t.lvl} ${m.lvl}</span>` : ''}`;
+  return `<button data-a="map" data-i="${i}"${i === mapIdx ? '' : ' class="alt"'}>${m.n[L]}<small>${sub}</small></button>`;
+}
+const diffRow = () => `<p>${t.bots}: <b id="bn">${botN}</b></p><input type="range" id="bots" min="3" max="40" value="${botN}"><p>${t.diff}</p><div class="row">${t.d.map((x, i) => `<button data-a="diff" data-i="${i}"${i === diff ? '' : ' class="alt"'}>${x}</button>`).join('')}</div><p>${t.map}</p><div class="mapg">${MAPS.map(mapBtn).join('')}</div>`;
+function show(html) { ui.innerHTML = `<div id="in">${html}</div>`; ui.classList.remove('hide'); renderPreviews(); }
+function hide() { ui.classList.add('hide'); }
+const navRow = () => `<div class="row"><button data-a="shop" class="alt">🛒 ${t.shop}</button><button data-a="quests" class="alt">🏆 ${t.quests}</button><button data-a="settings" class="alt">⚙️ ${t.settings}</button></div>`;
+function menuScreen() {
+  state = 'menu'; screen = menuScreen; sync();
+  show(`<h1>${t.title}</h1>${prof()}<p class="how">${t.how}</p><p>${t.best}: ${best}</p><button data-a="go">${t.play}</button>${netAvail() ? `<button data-a="online" class="alt">🌐 ${t.online}</button>` : ''}${navRow()}${diffRow()}${rvBtn()}`);
+}
+function overScreen() {
+  screen = overScreen;
+  show(`<h1>${t.over}</h1><p>${t.len}: ${lastLen} · ${t.best}: ${best}</p><p>${t.kills}: ${G.kills}</p><p>+${earned} 💎 · +${gotXp} ${t.xp}</p>${prof()}` +
+    `${G.revUsed ? '' : `<button data-a="revive">${t.revF(lastLen)}</button>`}` +
+    `${x2used || earned <= 0 ? '' : `<button data-a="x2" class="alt">${t.x3F(earned * 2)}</button>`}<button data-a="again"${G.revUsed ? '' : ' class="alt"'}>${t.again}</button>` +
+    (online ? `<button data-a="oleave" class="alt">${t.leaveOn}</button>${roomBots()}${navRow()}` : `${navRow()}${diffRow()}`));
+}
+const IS_TOUCH = ('ontouchstart' in window) || (navigator.maxTouchPoints || 0) > 0;
+const ctrlJoy = () => IS_TOUCH && D.ctrl === 'joy';
+/* ---------- расстановка элементов управления прямо поверх игры: закреплённый джойстик и кнопка ⚡ ---------- */
+const jpEl = document.getElementById('jp'), jpK = jpEl.querySelector('.jpk'), jpB = jpEl.querySelector('.jpb');
+const BST_BASE = 76, clampN = (v, a, b) => Math.max(a, Math.min(b, v));
+let jpDrag = null, jpSel = 'bst', jpJoy = null, jpBst = null, jpShowJoy = false, jpReturn = null;
+const bstDef = () => ({x: (W - 14 - BST_BASE / 2) / W, y: (H - 14 - BST_BASE / 2) / H});
+function bstXY(size) { const r = BST_BASE * size / 2, p = D.bstPos || bstDef(); return {x: clampN(p.x * W, r + 4, W - r - 4), y: clampN(p.y * H, r + 4, H - r - 4)}; }
+/* применить сохранённые положение и размер к настоящей кнопке ускорения */
+function applyBst() {
+  const sz = (IS_TOUCH && D.bstSize) || 1, d = BST_BASE * sz;
+  if (IS_TOUCH && (D.bstPos || D.bstSize)) {
+    const c = bstXY(sz);
+    Object.assign(bst.style, {left: c.x - d / 2 + 'px', top: c.y - d / 2 + 'px', right: 'auto', bottom: 'auto', width: d + 'px', height: d + 'px', fontSize: 32 * sz + 'px'});
+  } else Object.assign(bst.style, {left: '', top: '', right: '', bottom: '', width: '', height: '', fontSize: ''});
+}
+function jpRender() {
+  jpK.style.display = jpShowJoy ? '' : 'none';
+  if (jpShowJoy) {
+    const R = joyR() / (D.joySize || 1) * jpJoy.size;
+    jpJoy.x = clampN(jpJoy.x, R + 6, W - R - 6); jpJoy.y = clampN(jpJoy.y, R + 6, H - R - 6);
+    Object.assign(jpK.style, {left: jpJoy.x - R + 'px', top: jpJoy.y - R + 'px', width: R * 2 + 'px', height: R * 2 + 'px'});
+  }
+  const d = BST_BASE * jpBst.size;
+  jpBst.x = clampN(jpBst.x, d / 2 + 4, W - d / 2 - 4); jpBst.y = clampN(jpBst.y, d / 2 + 4, H - d / 2 - 4);
+  Object.assign(jpB.style, {left: jpBst.x - d / 2 + 'px', top: jpBst.y - d / 2 + 'px', width: d + 'px', height: d + 'px', fontSize: 32 * jpBst.size + 'px'});
+  jpK.classList.toggle('sel', jpSel === 'joy'); jpB.classList.toggle('sel', jpSel === 'bst');
+}
+function joyPlaceOpen(ret, focus) {
+  jpReturn = ret || settingsScreen;
+  jpShowJoy = ctrlJoy() && !!D.joyFix;
+  const jc = joyFixedXY(); jpJoy = {x: jc.x, y: jc.y, size: D.joySize || 1};
+  const bs = D.bstSize || 1, bc = bstXY(bs); jpBst = {x: bc.x, y: bc.y, size: bs};
+  jpSel = focus || (jpShowJoy ? 'joy' : 'bst');
+  document.getElementById('jpt').textContent = t.placeHint;
+  hide(); jpEl.classList.add('on'); bst.style.visibility = 'hidden';
+  jpRender();
+}
+function joyPlaceClose(saveIt) {
+  if (saveIt) {
+    if (jpShowJoy) { D.joySize = jpJoy.size; D.joyPos = {x: jpJoy.x / W, y: jpJoy.y / H}; }
+    D.bstSize = jpBst.size; D.bstPos = {x: jpBst.x / W, y: jpBst.y / H}; saveD(); applyBst();
+  }
+  jpEl.classList.remove('on'); jpDrag = null; sync(); (jpReturn || settingsScreen)();
+}
+function jpDown(which, id, x, y) {
+  jpSel = which; const it = which === 'joy' ? jpJoy : jpBst, r = jpEl.getBoundingClientRect();
+  jpDrag = {id, it, dx: it.x - (x - r.left), dy: it.y - (y - r.top)}; jpRender();
+}
+function jpMove(id, x, y) { if (!jpDrag || jpDrag.id !== id) return; const r = jpEl.getBoundingClientRect(); jpDrag.it.x = x - r.left + jpDrag.dx; jpDrag.it.y = y - r.top + jpDrag.dy; jpRender(); }
+if (window.PointerEvent) {
+  jpK.addEventListener('pointerdown', e => { e.preventDefault(); jpDown('joy', e.pointerId, e.clientX, e.clientY); });
+  jpB.addEventListener('pointerdown', e => { e.preventDefault(); jpDown('bst', e.pointerId, e.clientX, e.clientY); });
+  jpEl.addEventListener('pointermove', e => jpMove(e.pointerId, e.clientX, e.clientY));
+  ['pointerup', 'pointercancel'].forEach(n => jpEl.addEventListener(n, () => { jpDrag = null; }));
+} else {
+  jpK.addEventListener('touchstart', e => { e.preventDefault(); const q = e.changedTouches[0]; jpDown('joy', q.identifier, q.clientX, q.clientY); }, {passive: false});
+  jpB.addEventListener('touchstart', e => { e.preventDefault(); const q = e.changedTouches[0]; jpDown('bst', q.identifier, q.clientX, q.clientY); }, {passive: false});
+  jpEl.addEventListener('touchmove', e => { e.preventDefault(); for (const q of e.changedTouches) jpMove(q.identifier, q.clientX, q.clientY); }, {passive: false});
+  jpEl.addEventListener('touchend', () => { jpDrag = null; });
+}
+jpEl.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const j = b.dataset.j, it = jpSel === 'joy' && jpShowJoy ? jpJoy : jpBst, mx = it === jpJoy ? 1.6 : 1.8;
+  if (j === 's-') { it.size = Math.max(.7, Math.round((it.size - .15) * 100) / 100); jpRender(); }
+  else if (j === 's+') { it.size = Math.min(mx, Math.round((it.size + .15) * 100) / 100); jpRender(); }
+  else if (j === 'reset') {
+    const R = joyR() / (D.joySize || 1);
+    jpJoy = {x: Math.min(.32 * W, 34 + R + .04 * W), y: Math.max(.6 * H, H - 40 - R - .14 * H), size: 1};
+    const bd = bstDef(); jpBst = {x: bd.x * W, y: bd.y * H, size: 1}; jpRender();
+  }
+  else if (j === 'ok') joyPlaceClose(true);
+});
+/* ---------- выбор управления при первом запуске на телефоне ---------- */
+function ctrlPickScreen() {
+  state = 'menu'; screen = ctrlPickScreen; sync();
+  const card = (i, ico, name, desc) => `<button class="pick" data-a="pick" data-i="${i}"><span class="ico">${ico}</span><b>${name}</b><small>${desc}</small></button>`;
+  show(`<h1>${t.title}</h1><h2>${t.pickTitle}</h2><div class="picks">${card(0, '👆', t.pTouch, t.ctrlTouchD)}${card(1, '🕹', t.pFloat, t.ctrlJoyD)}${card(2, '📌', t.pFixed, t.joyFixedD)}</div><p class="how">ℹ️ ${t.pickNote}</p>`);
+}
+function settingsScreen() {
+  screen = settingsScreen;
+  const sel = (on, a, i, txt) => `<button data-a="${a}" data-i="${i}"${on ? '' : ' class="alt"'}>${txt}</button>`;
+  const jm = ctrlJoy() ? `<p>${t.joyMode}</p><div class="row">${sel(!D.joyFix, 'joyfix', 0, t.joyFloat)}${sel(D.joyFix, 'joyfix', 1, t.joyFixed)}</div>` +
+    (D.joyFix ? `<p class="how">${t.joyFixedD}</p><button data-a="joyset" class="alt">${t.joySetup}</button>` : '') : '';
+  const ctrl = IS_TOUCH ? `<h2>${t.ctrl}</h2><div class="row">${sel(!ctrlJoy(), 'ctrl', 0, t.ctrlTouch)}${sel(ctrlJoy(), 'ctrl', 1, t.ctrlJoy)}</div><p class="how">${ctrlJoy() && !D.joyFix ? t.ctrlJoyD : ctrlJoy() ? '' : t.ctrlTouchD}</p>${jm}` +
+    `<p>${t.bstSec}</p><button data-a="bstset" class="alt">${t.bstSetup}</button>` : '';
+  show(`<h1>⚙️ ${t.settings}</h1>${ctrl}` +
+    `<h2>${t.gfx}</h2><div class="row">${sel(GFX, 'gfxset', 1, t.gfxHi)}${sel(!GFX, 'gfxset', 0, t.gfxLo)}</div><p class="how">${t.gfxD}</p>` +
+    `<h2>${t.snd}</h2><div class="row">${sel(!muted, 'snd', 1, '🔊 ' + t.on1)}${sel(muted, 'snd', 0, '🔇 ' + t.off1)}</div>` +
+    `<button data-a="back">${t.back}</button>`);
+}
+function pauseScreen() {
+  screen = pauseScreen;
+  show(`<h1>${t.paused}</h1><p>${t.len}: ${me ? me.seg.length : 0}</p><button data-a="res">${t.resume}</button><button data-a="exit" class="alt">🏠 ${t.toMenu}</button><button data-a="settings" class="alt">⚙️ ${t.settings}</button><p class="how">${t.keepRw}</p>${roomBots()}`);
+}
+function itemStatus(it) {
+  const L = LI(), eq = D.eq[it.cat] === it.id;
+  if (eq) return `${t.on}${it.cat !== 'skin' ? `<br>${t.tapOff}` : ''}`;
+  if (owned(it)) return t.equip;
+  if (it.ads) return `<span style="color:#ff8ad0">${t.excl}</span><br>${t.adF(D.adp[it.id] || 0, it.ads)}`;
+  const a = ACH_OF[it.id];
+  if (a) return `🏆 ${a[L ? 'en' : 'ru']} (${Math.min(Math.floor(a.v()), a.goal)}/${a.goal})`;
+  return `💎 ${it.price}${it.lvl > D.lvl ? `<br><span class="red">🔒 ${t.lvl} ${it.lvl}</span>` : ''}`;
+}
+function shopScreen() {
+  screen = shopScreen;
+  const L = LI(), tabs = `<div class="tabs">${t.tabs.map((x, i) => `<button data-a="tab" data-i="${i}"${i === shopTab ? '' : ' class="alt"'}>${x}</button>`).join('')}</div>`;
+  let body = '';
+  if (shopTab < 4) {
+    const cat = CATS[shopTab];
+    body = `<div class="grid">${ITEMS.filter(i => i.cat === cat).map(it => `<button class="card r${it.rar}${owned(it) ? '' : ' lock'}${D.eq[cat] === it.id ? ' on' : ''}" data-a="item" data-id="${it.id}"><canvas data-pv="${it.id}"></canvas><b>${it.n[L]}</b><span class="rar" style="color:${RC[it.rar]}">${t.rar[it.rar]}</span><small>${itemStatus(it)}</small></button>`).join('')}</div>`;
+  } else if (shopTab === 4) {
+    body = `<h2>${t.upTitle}</h2><div class="list">${UPS.map(u => {
+      const lv = D.up[u.id], mx = lv >= UP_MAX, cost = upCost(u, lv), rq = upLvl(lv);
+      return `<div class="it"><div class="tx"><b>${u.n[L]} <span class="pips">${'●'.repeat(lv)}${'○'.repeat(UP_MAX - lv)}</span></b><span>${u.d[L]}</span></div>` +
+        (mx ? `<b>${t.max}</b>` : `<button data-a="up" data-id="${u.id}">💎 ${cost}${rq > D.lvl ? `<br><span class="red">🔒 ${t.lvl} ${rq}</span>` : ''}</button>`) + '</div>';
+    }).join('')}</div>`;
+  } else {
+    body = `<h2>${t.bonusTitle}</h2>` + (D.boost > 0 ? `<p>✅ ${t.boostOn}${D.boost} ${t.len2}</p>` :
+      `<div class="list">${BOOSTS.map((b, i) => `<div class="it"><div class="tx"><b>⚡ ${t.boostT} +${b.len}</b></div><button data-a="boost" data-i="${i}">💎 ${b.cost}${b.lvl > D.lvl ? `<br><span class="red">🔒 ${t.lvl} ${b.lvl}</span>` : ''}</button></div>`).join('')}</div>`) + rvBtn();
+  }
+  show(`<h1>${t.shop}</h1>${prof()}<p>${t.loadout}</p><canvas id="pvMain" data-pv=""></canvas>${tabs}${body}<button data-a="back">${t.back}</button>`);
+}
+function questsScreen() {
+  screen = questsScreen;
+  const L = LI(), lk = L ? 'en' : 'ru';
+  const qs = D.q.map((q, i) => { const d = QTK[q.k], v = Math.min(q.p, q.goal);
+    return `<div class="it"><div class="tx"><b>${d[lk](q.goal)}</b>${bar(v, q.goal)}<span>${v}/${q.goal} · ${t.reward}: 💎 ${q.rw} + ${q.xp} ${t.xp}</span></div><button class="alt" data-a="qrep" data-i="${i}">${t.replace}</button></div>`; }).join('');
+  const as = ACH.map(a => { const done = D.ach.includes(a.id), v = Math.min(Math.floor(a.v()), a.goal), it = IT[a.item];
+    return `<div class="it${done ? ' done' : ''}"><div class="tx"><b>${done ? '✅' : '🏆'} ${a[lk]}</b>${done ? '' : bar(v, a.goal)}<span>${done ? '' : `${v}/${a.goal} · `}${t.reward}: ${it.n[L]} + 💎 ${a.gems}</span></div></div>`; }).join('');
+  show(`<h1>${t.quests}</h1>${prof()}<div class="list">${qs}</div><h2>${t.achs}</h2><div class="list">${as}</div><button data-a="back">${t.back}</button>`);
+}
+function clickItem(id) {
+  const it = IT[id]; if (!it) return;
+  if (owned(it)) {
+    if (it.cat === 'skin') D.eq.skin = id; else D.eq[it.cat] = D.eq[it.cat] === id ? null : id;
+    saveD(); return shopScreen();
+  }
+  if (it.ads) return rewarded(() => {
+    D.adp[id] = (D.adp[id] || 0) + 1;
+    if (D.adp[id] >= it.ads) { grant(it); D.eq[it.cat] = id; toast(`${t.bought}: ${it.n[LI()]}`); }
+    else toast(t.adLeft(it.ads - D.adp[id]), 1);
+    saveD(true);
+  });
+  if (ACH_OF[id]) return toast(`🏆 ${ACH_OF[id][LI() ? 'en' : 'ru']}`, 1);
+  if (it.lvl > D.lvl) return toast(`${t.needL} ${it.lvl}`, 1);
+  if (D.coins < it.price) return toast(t.need, 1);
+  D.coins -= it.price; grant(it); D.eq[it.cat] = id; saveD(true); toast(`${t.bought}: ${it.n[LI()]}`); shopScreen();
+}
+function buyUp(id) {
+  const u = UPS.find(x => x.id === id), lv = D.up[id]; if (!u || lv >= UP_MAX) return;
+  if (upLvl(lv) > D.lvl) return toast(`${t.needL} ${upLvl(lv)}`, 1);
+  const cost = upCost(u, lv); if (D.coins < cost) return toast(t.need, 1);
+  D.coins -= cost; D.up[id]++; saveD(true); shopScreen();
+}
+function buyBoost(i) {
+  const b = BOOSTS[i]; if (!b || D.boost > 0) return;
+  if (b.lvl > D.lvl) return toast(`${t.needL} ${b.lvl}`, 1);
+  if (D.coins < b.cost) return toast(t.need, 1);
+  D.coins -= b.cost; D.boost = b.len; saveD(true); shopScreen();
+}
+function pickMap(i) {
+  const m = MAPS[i];
+  if (!D.maps.includes(m.id)) {
+    if (m.lvl > D.lvl) return toast(`${t.needL} ${m.lvl}`, 1);
+    if (D.coins < m.price) return toast(t.need, 1);
+    D.coins -= m.price; D.maps.push(m.id); toast(`${t.bought}: ${m.n[LI()]}`);
+  }
+  mapIdx = i; saveD(true); initWorld(); screen();
+}
+function startGame() {
+  initWorld(); G = {food: 0, kills: 0, len: 0, top1: 0, paidLen: 0, paidK: 0, paidT: 0, counted: false, revUsed: false};
+  for (const q of D.q) q.fresh = false;
+  const n = 10 + D.boost + D.up.start * 5;
+  me = mkSnake({bot: 0, n, sk: IT[D.eq.skin] || IT.neon, hat: D.eq.hat, face: D.eq.face, trail: D.eq.trail});
+  lineUp(me, {x: WS / 2, y: WS / 2}, rnd(Math.PI * 2));
+  D.boost = 0; saveD(); gTime = 0; tickAcc = 0;
+  snakes.push(me);
+  cam.x = cam.y = WS / 2; cam.z = Math.min(W, H) / 650;
+  const safe = viewR() + 200;
+  for (const b of snakes) {
+    if (b === me) continue;
+    if (b.seg.some(p => Math.hypot(p.x - WS / 2, p.y - WS / 2) < safe)) { const p = spawnPos(coilR(b.seg.length)); coil(b, p, toCenter(p)); }
+  }
+  buildSegGrid();
+  state = 'play'; hide(); sync();
+}
+/* итоги забега: кристаллы, опыт, статистика, задания */
+function finishRun() {
+  lastLen = me.seg.length; G.len = Math.max(G.len, lastLen); statTick();
+  const m = online ? 1.25 : [1, 1.25, 1.5][diff];
+  // после возрождения платим только за то, что набрано с прошлого расчёта
+  const dl = Math.max(0, lastLen - G.paidLen), dk = G.kills - G.paidK, dtm = gTime - G.paidT;
+  earned = Math.floor((dl / 3 + dk * 2) * m * (1 + .1 * D.up.greed));
+  gotXp = Math.floor((dl * .6 + dk * 12 + dtm * .4) * m * (1 + .1 * D.up.wise));
+  G.paidLen = Math.max(G.paidLen, lastLen); G.paidK = G.kills; G.paidT = gTime;
+  D.coins += earned; if (!G.counted) { D.st.games++; G.counted = true; } D.st.mkg = Math.max(D.st.mkg, G.kills); x2used = false;
+  questTick(); addXP(gotXp); checkAch(); saveD(true);
+}
+function gameOver() {
+  finishRun(); state = 'over'; beep(110, .5, 'sawtooth'); sync(); overScreen();
+  // полноэкранная реклама после каждой второй смерти (экран итогов — логическая пауза)
+  D.st.deaths = (D.st.deaths || 0) + 1; saveD();
+  if (D.st.deaths % 2 === 0) setTimeout(() => { if (state === 'over') interstitial(() => {}); }, 700);
+}
+/* возрождение за рекламу: один раз за забег, та же длина, безопасное место, 2 с неуязвимости */
+function revive() {
+  if (state !== 'over' || G.revUsed) return;
+  G.revUsed = true;
+  const n = Math.max(10, lastLen), p = spawnPos(coilR(n) + 60);
+  me = mkSnake({bot: 0, n, sk: IT[D.eq.skin] || IT.neon, hat: D.eq.hat, face: D.eq.face, trail: D.eq.trail});
+  coil(me, p, toCenter(p)); me.shield = tNow + 2;
+  snakes.push(me); buildSegGrid();
+  cam.x = p.x; cam.y = p.y; aim = me.ang;
+  state = 'play'; hide(); sync(); toast(t.revived, 1);
+}
+/* выход из паузы в главное меню: забег засчитывается, змей игрока убирается с арены */
+function exitToMenu() {
+  if (state !== 'play' || !me) return;
+  finishRun();
+  if (online) { netLeave(); return toast(`+${earned} 💎 · +${gotXp} ${t.xp}`, 1); }
+  snakes = snakes.filter(s => s !== me); me = null;
+  reasons.delete('user'); menuScreen();
+  toast(`+${earned} 💎 · +${gotXp} ${t.xp}`, 1);
+}
+function togglePause() {
+  if (state !== 'play' || reasons.has('ad')) return;
+  if (reasons.has('user')) { setR('user', false); hide(); } else { setR('user', true); pauseScreen(); }
+}
+ui.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const a = b.dataset.a, i = +b.dataset.i;
+  switch (a) {
+    case 'item': return clickItem(b.dataset.id);
+    case 'up': return buyUp(b.dataset.id);
+    case 'boost': return buyBoost(i);
+    case 'tab': shopTab = i; return shopScreen();
+    case 'shop': if (screen !== shopScreen && screen !== questsScreen) prevScreen = screen; return shopScreen();
+    case 'quests': if (screen !== shopScreen && screen !== questsScreen) prevScreen = screen; return questsScreen();
+    case 'back': return prevScreen();
+    case 'go': return startGame();
+    case 'again': return online ? netAgain() : startGame();
+    case 'rv': return rewarded();
+    case 'x2': return rewarded(() => { if (!x2used) { D.coins += earned * 2; earned *= 3; x2used = true; saveD(true); } });
+    case 'revive': return rewarded(() => {}, got => { if (!got) return screen(); if (online) netRevive(); else revive(); });
+    case 'res': return togglePause();
+    case 'exit': return exitToMenu();
+    case 'online': prevScreen = menuScreen; return onlineScreen();
+    case 'nick': D.nick = [Math.floor(rnd(16)), Math.floor(rnd(16))]; saveD(); return onlineScreen();
+    case 'omap': netMap = i; return onlineScreen();
+    case 'oquick': return netJoin({map: netMap});
+    case 'ocreate': return netJoin({map: netMap, create: true, bots: D.obots === undefined ? 10 : D.obots});
+    case 'ojoin': { const v = (document.getElementById('ocode') || {}).value || ''; if (v.trim().length < 4) return; return netJoin({code: v.trim()}); }
+    case 'oleave': return netLeave();
+    case 'gfx': GFX = GFX ? 0 : 1; D.gfx = GFX; D.gfxManual = true; D.perf = {}; saveD(); resize(); return screen();
+    case 'settings': if (screen !== settingsScreen) prevScreen = screen; return settingsScreen();
+    case 'ctrl': D.ctrl = i ? 'joy' : 'touch'; joy = null; saveD(); return settingsScreen();
+    case 'joyfix': D.joyFix = !!i; joy = null; saveD(); if (i && !D.joyPos) return joyPlaceOpen(settingsScreen, 'joy'); return settingsScreen();
+    case 'joyset': return joyPlaceOpen(settingsScreen, 'joy');
+    case 'bstset': return joyPlaceOpen(settingsScreen, 'bst');
+    case 'pick':
+      D.ctrl = i ? 'joy' : 'touch'; D.joyFix = i === 2; joy = null; saveD(); toast(t.pickToast, 1);
+      return i === 2 ? joyPlaceOpen(menuScreen, 'joy') : menuScreen();
+    case 'gfxset': GFX = i; D.gfx = GFX; D.gfxManual = true; D.perf = {}; saveD(); resize(); return settingsScreen();
+    case 'snd': muted = !i; mt.textContent = muted ? '🔇' : '🔊'; saveD(); return settingsScreen();
+    case 'map': return pickMap(i);
+    case 'diff': diff = i; saveD(); initWorld(); return screen();
+    case 'qrep':
+      if (D.coins < 20) return toast(t.need, 1);
+      D.coins -= 20; D.q.splice(i, 1); D.q.splice(i, 0, newQuest()); saveD(); return questsScreen();
+  }
+});
+ui.addEventListener('input', e => {
+  if (e.target.id === 'obots') { document.getElementById('obn').textContent = e.target.value; return; }
+  if (e.target.id === 'rbots') { document.getElementById('rbn').textContent = e.target.value; return; }
+  if (e.target.id !== 'bots') return;
+  botN = +e.target.value; document.getElementById('bn').textContent = botN;
+});
+ui.addEventListener('change', e => {
+  if (e.target.id === 'bots') { saveD(); initWorld(); }
+  if (e.target.id === 'obots') { D.obots = +e.target.value; saveD(); }
+  if (e.target.id === 'rbots' && online) { netRoom.bots = +e.target.value; netSend({t: 'bots', n: netRoom.bots}); }
+});
+pz.addEventListener('click', togglePause);
+mt.addEventListener('click', () => { muted = !muted; mt.textContent = muted ? '🔇' : '🔊'; saveD(); });
+const keyTurn = {ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1};
+let turnL = false, turnR = false;
+document.addEventListener('keydown', e => {
+  if (e.target && e.target.tagName === 'INPUT') return;
+  if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
+  if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') { boostHeld = !reasons.size; e.preventDefault(); }
+  if (keyTurn[e.code] < 0) { turnL = true; e.preventDefault(); }
+  if (keyTurn[e.code] > 0) { turnR = true; e.preventDefault(); }
+  if (e.code === 'ArrowDown') e.preventDefault();
+});
+document.addEventListener('keyup', e => {
+  if (e.target && e.target.tagName === 'INPUT') return;
+  if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') boostHeld = false;
+  if (keyTurn[e.code] < 0) turnL = false;
+  if (keyTurn[e.code] > 0) turnR = false;
+});
+document.addEventListener('contextmenu', e => e.preventDefault());
+
+/* ---------- ввод ---------- */
+function initAudio() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } }
+function setAim(e) { const r = cv.getBoundingClientRect(); aim = Math.atan2(e.clientY - r.top - H / 2, e.clientX - r.left - W / 2); }
+/* плавающий джойстик: появляется там, где коснулись; база подтягивается за пальцем, если он ушёл далеко */
+let joy = null, joyLast = null;
+const joyR = () => Math.max(46, Math.min(78, Math.min(W, H) * .12)) * (D.joySize || 1);
+/* закреплённый джойстик: позиция хранится в долях экрана, чтобы переживать поворот и смену размера окна */
+const joyDefPos = () => ({x: Math.min(.32, (34 + joyR()) / W + .04), y: Math.max(.6, 1 - (40 + joyR()) / H - .14)});
+function joyFixedXY() {
+  const R = joyR(), p = D.joyPos || joyDefPos();
+  return {x: Math.max(R + 6, Math.min(W - R - 6, p.x * W)), y: Math.max(R + 6, Math.min(H - R - 6, p.y * H))};
+}
+function joyStart(id, x, y) {
+  const r = cv.getBoundingClientRect(), px = x - r.left, py = y - r.top;
+  if (D.joyFix) {
+    const c = joyFixedXY();
+    if (Math.hypot(px - c.x, py - c.y) > joyR() * 1.8) return;   // касание мимо закреплённого джойстика
+    joy = {id, bx: c.x, by: c.y, x: px, y: py, fixed: true}; joyMove(x, y); return;
+  }
+  joy = {id, bx: px, by: py, x: px, y: py};
+}
+function joyMove(x, y) {
+  if (!joy) return;
+  const r = cv.getBoundingClientRect(), R = joyR();
+  joy.x = x - r.left; joy.y = y - r.top;
+  let dx = joy.x - joy.bx, dy = joy.y - joy.by; const d = Math.hypot(dx, dy);
+  if (d > R) {
+    if (joy.fixed) { joy.x = joy.bx + dx / d * R; joy.y = joy.by + dy / d * R; }   // база стоит на месте, ручка упирается в край
+    else { joy.bx = joy.x - dx / d * R; joy.by = joy.y - dy / d * R; }
+    dx = joy.x - joy.bx; dy = joy.y - joy.by;
+  }
+  if (d > 8) aim = Math.atan2(dy, dx);
+}
+function joyEnd() { if (joy) joyLast = {bx: joy.bx, by: joy.by}; joy = null; }
+function drawJoy() {
+  if (!ctrlJoy() || state !== 'play' || reasons.size) return;
+  const R = joyR();
+  if (!joy && D.joyFix) {
+    const c = joyFixedXY();
+    ctx.globalAlpha = .55; ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(c.x, c.y, R, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(92,255,208,.6)'; ctx.beginPath(); ctx.arc(c.x, c.y, R * .42, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+    return;
+  }
+  if (!joy) {
+    // подсказка, где был джойстик
+    const b = joyLast || {bx: 30 + R, by: H - R - 40 - Math.max(78, Math.min(140, Math.min(W, H) * .22))};
+    ctx.globalAlpha = .18; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(b.bx, b.by, R, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
+    return;
+  }
+  ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(joy.bx, joy.by, R, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = 'rgba(92,255,208,.75)'; ctx.strokeStyle = 'rgba(0,0,0,.35)';
+  ctx.beginPath(); ctx.arc(joy.x, joy.y, R * .42, 0, 7); ctx.fill(); ctx.stroke();
+}
+const boostOn = e => { e.stopPropagation(); if (e.cancelable) e.preventDefault(); if (!reasons.size) boostHeld = true; };
+const boostOff = () => { boostHeld = false; };
+if (window.PointerEvent) {
+  document.addEventListener('pointerdown', initAudio);
+  const isTouchPtr = e => e.pointerType === 'touch' || e.pointerType === 'pen';
+  cv.addEventListener('pointermove', e => {
+    if (ctrlJoy() && isTouchPtr(e)) { if (joy && e.pointerId === joy.id) joyMove(e.clientX, e.clientY); return; }
+    setAim(e);
+  });
+  cv.addEventListener('pointerdown', e => {
+    if (ctrlJoy() && isTouchPtr(e)) { if (!joy) joyStart(e.pointerId, e.clientX, e.clientY); return; }
+    setAim(e); if (e.pointerType === 'mouse' && !reasons.size) boostHeld = true;
+  });
+  window.addEventListener('pointerup', e => { if (e.pointerType === 'mouse') boostHeld = false; if (joy && e.pointerId === joy.id) joyEnd(); });
+  window.addEventListener('pointercancel', e => { if (joy && e.pointerId === joy.id) joyEnd(); });
+  bst.addEventListener('pointerdown', boostOn);
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(n => bst.addEventListener(n, boostOff));
+} else {
+  const opt = {passive: false}, tp = e => { const q = e.touches[0] || e.changedTouches[0]; if (q) setAim(q); if (e.cancelable) e.preventDefault(); };
+  const tj = e => {
+    if (e.cancelable) e.preventDefault();
+    if (e.type === 'touchstart') { const q = e.changedTouches[0]; if (q && !joy) joyStart(q.identifier, q.clientX, q.clientY); return; }
+    for (const q of e.changedTouches) if (joy && q.identifier === joy.id) { if (e.type === 'touchmove') joyMove(q.clientX, q.clientY); else joyEnd(); }
+  };
+  document.addEventListener('touchstart', initAudio); document.addEventListener('mousedown', initAudio);
+  cv.addEventListener('touchstart', e => ctrlJoy() ? tj(e) : tp(e), opt); cv.addEventListener('touchmove', e => ctrlJoy() ? tj(e) : tp(e), opt);
+  cv.addEventListener('touchend', e => { if (ctrlJoy()) tj(e); }, opt); cv.addEventListener('touchcancel', e => { if (ctrlJoy()) tj(e); }, opt);
+  cv.addEventListener('mousemove', setAim);
+  cv.addEventListener('mousedown', e => { setAim(e); if (!reasons.size) boostHeld = true; });
+  window.addEventListener('mouseup', boostOff);
+  bst.addEventListener('touchstart', boostOn, opt); bst.addEventListener('mousedown', boostOn);
+  ['touchend', 'touchcancel', 'mouseup', 'mouseleave'].forEach(n => bst.addEventListener(n, boostOff));
+}
+
+let last = 0;
+function frame(ts) {
+  const raw = (ts - last) / 1000, dt = Math.min(raw, .05); last = ts; tNow = ts / 1000;
+  if (!reasons.size || online) update(dt);
+  /* автоподстройка: если в забеге меньше ~48 к/с, по шагу за 3 с снижаем нагрузку:
+     1) убираем запас на сглаживание, 2) графика «низкая», 3–4) разрешение отрисовки 85% и 70%.
+     Выбор сохраняется; если игрок сам выбрал графику в настройках — не вмешиваемся */
+  if (state === 'play' && !reasons.size && raw < .5) {
+    perfT += raw; perfN++;
+    if (perfT > 2.5) {
+      const avg = perfT / perfN;
+      if (avg > 1 / 48) {
+        const PF = D.perf || (D.perf = {}), base = window.devicePixelRatio || 1;
+        // при сильной просадке (меньше ~28 к/с) — сразу две ступени
+        for (let k = avg > 1 / 28 ? 2 : 1; k > 0; k--) {
+          if (!PF.noss && dpr > base) PF.noss = 1;
+          else if (GFX && !D.gfxManual) { GFX = 0; D.gfx = 0; toast(t.gfxAuto, 1); }
+          else if ((PF.rs || 1) > .71) PF.rs = (PF.rs || 1) > .86 ? .85 : .7;
+          resize();
+        }
+        saveD();
+      }
+      perfT = perfN = 0;
+    }
+  }
+  draw(); requestAnimationFrame(frame);
+}
+
+/* ---------- размер: длинная сторона не больше 2× короткой ---------- */
+function resize() {
+  let w = innerWidth, h = innerHeight;
+  if (w > 2 * h) w = 2 * h;
+  if (h > 2 * w) h = 2 * w;
+  // сглаживание: на экранах с плотностью < 2 рисуем с запасом (суперсэмплинг ×1.25), браузер уменьшает картинку
+  const base = window.devicePixelRatio || 1;
+  W = w; H = h; dpr = GFX ? (base >= 2 ? 2 : Math.min(2, base * 1.25)) : Math.min(base, 1.25);
+  // запас для сглаживания только пока холст не слишком большой (≈2.6 Мп): на больших мониторах он сильно грузит видеокарту
+  if (dpr > base) dpr = Math.max(base, Math.min(dpr, Math.sqrt(2.6e6 / (w * h))));
+  // автоподстройка под слабые ПК: без запаса на сглаживание, затем пониженное разрешение отрисовки
+  const PF = (typeof D !== 'undefined' && D && D.perf) || {};
+  if (PF.noss && dpr > base) dpr = base;
+  if (PF.rs) dpr = Math.max(.5, dpr * PF.rs);
+  wrap.style.width = w + 'px'; wrap.style.height = h + 'px';
+  cv.width = w * dpr; cv.height = h * dpr;
+  SHL.width = SHB.width = Math.ceil(w * SHK); SHL.height = SHB.height = Math.ceil(h * SHK);
+  GLL.width = GLB.width = Math.ceil(w * GLK); GLL.height = GLB.height = Math.ceil(h * GLK);
+  ctx.imageSmoothingEnabled = true;
+  // тост внизу между миникартой и кнопкой ускорения, чтобы ничего не перекрывать
+  const mm = Math.max(78, Math.min(140, Math.min(w, h) * .22));
+  document.getElementById('toast').style.maxWidth = Math.max(160, w - 2 * (mm + 24)) + 'px';
+  if (!ui.classList.contains('hide')) renderPreviews();
+  if (typeof jpEl !== 'undefined' && jpEl.classList.contains('on')) jpRender();
+  if (typeof applyBst === 'function' && typeof D !== 'undefined') applyBst();
+}
+addEventListener('resize', resize);
+addEventListener('orientationchange', resize);
+
+/* ---------- запуск ---------- */
+let started = false;
+function start(cloud) {
+  if (started) return; started = true;
+  applyLang();
+  loadD(cloud); loaded = true;
+  best = Math.max(load('ns_best'), D.best || 0);
+  const cf = D.cfg || {};
+  botN = Math.max(3, Math.min(40, cf.bots || load('ns_bots') || 20));
+  mapIdx = Math.min(MAPS.length - 1, cf.map !== undefined ? cf.map : load('ns_map')); if (!D.maps.includes(MAPS[mapIdx].id)) mapIdx = 0;
+  let od = null; try { od = localStorage.getItem('ns_diff'); } catch (e) {}
+  diff = Math.min(2, cf.diff !== undefined ? cf.diff : od !== null ? +od || 0 : 1);
+  muted = !!D.muted; mt.textContent = muted ? '🔇' : '🔊'; GFX = D.gfx === 0 ? 0 : 1;
+  sdkHooks();
+  checkAch(); saveD();
+  resize(); initWorld();
+  // на телефоне при первом запуске — выбор управления
+  if (IS_TOUCH && !D.ctrl) ctrlPickScreen(); else menuScreen();
+  requestAnimationFrame(frame);
+  // игрок может начинать — сообщаем платформе (п. 1.19.2)
+  try { if (ysdk && ysdk.features.LoadingAPI) ysdk.features.LoadingAPI.ready(); } catch (e) {}
+}
+/* язык — из environment.i18n.lang (резервный набор Яндекса: be, kk, uk, uz → русский, остальные → английский).
+   Без SDK (вне Яндекса) — язык браузера */
+function applyLang() {
+  let lang = (navigator.language || '').slice(0, 2);
+  try { if (ysdk) lang = ysdk.environment.i18n.lang; } catch (e) {}
+  t = ['ru', 'be', 'kk', 'uk', 'uz'].includes(lang) ? T.ru : T.en;
+  document.title = t.title; document.documentElement.lang = t === T.ru ? 'ru' : 'en';
+}
+let hooked = false;
+function sdkHooks() {
+  if (hooked || !ysdk) return; hooked = true;
+  try {
+    ysdk.on('game_api_pause', () => setR('api', true));
+    ysdk.on('game_api_resume', () => setR('api', false));
+  } catch (e) {}
+}
+/* SDK подключается по документации: YaGames.init().then(...). Прогресс гостя хранится через getPlayer без авторизации */
+function boot() {
+  if (typeof YaGames === 'undefined') { ysdk = null; return start(null); }
+  // язык берётся из SDK, поэтому игру запускаем после YaGames.init();
+  // если SDK совсем не ответил за 10 с — запускаемся без него, а когда он всё же придёт, применяем его язык
+  const noSdk = setTimeout(() => start(null), 10000);
+  YaGames.init().then(sdk => {
+    ysdk = sdk; clearTimeout(noSdk);
+    if (started) { lateSdk(); return; }
+    // если данные игрока долго не приходят, запускаемся с локальным сохранением
+    setTimeout(() => start(null), 4000);
+    return sdk.getPlayer({scopes: false})
+      .then(p => { player = p; return p.getData(['ns']); })
+      .then(d => start(d && d.ns), () => start(null));
+  }).catch(() => start(null));
+}
+/* SDK пришёл после запуска: язык, события паузы, сигнал готовности */
+function lateSdk() {
+  const was = t; applyLang(); sdkHooks();
+  if (t !== was && !ui.classList.contains('hide') && state === 'menu') { if (screen === ctrlPickScreen) ctrlPickScreen(); else menuScreen(); }
+  try { if (ysdk.features.LoadingAPI) ysdk.features.LoadingAPI.ready(); } catch (e) {}
+  try { if (state === 'play' && ysdk.features.GameplayAPI) ysdk.features.GameplayAPI.start(); } catch (e) {}
+}
+boot();
+</script>
+</body>
+</html>
